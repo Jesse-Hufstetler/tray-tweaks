@@ -5,6 +5,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
+using TrayTweaks.Input;
+using TrayTweaks.Weather;
 using Forms = System.Windows.Forms;
 
 namespace TrayTweaks;
@@ -14,19 +16,22 @@ public sealed class TrayIcon : IDisposable
     readonly TweakManager _tweaks = new();
     readonly Forms.NotifyIcon _icon;
     SettingsWindow? _settings;
+    readonly WeatherMonitor _weather = new(AppSettings.Load().WeatherLocation);
+    System.Drawing.Icon? _drawnIcon;
+    (string, int, int) _drawn;
+
+    const string WeatherPage = "https://jesse-hufstetler.github.io/weather.html";
 
     [DllImport("user32.dll")]
     static extern bool SetForegroundWindow(IntPtr hWnd);
 
     public TrayIcon()
     {
-        using var iconStream = Application.GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream;
-        _icon = new Forms.NotifyIcon
-        {
-            Icon = new System.Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize),
-            Text = "TrayTweaks",
-            Visible = true,
-        };
+        _icon = new Forms.NotifyIcon();
+        // The icon is the weather; the monitor shows "--" until the first forecast arrives.
+        _weather.Updated += ShowWeather;
+        _weather.Start();
+        _icon.Visible = true;
         _icon.MouseUp += (_, e) =>
         {
             if (e.Button == Forms.MouseButtons.Right)
@@ -40,6 +45,29 @@ public sealed class TrayIcon : IDisposable
         _tweaks.ActionFinished += (tweak, message) =>
             _icon.ShowBalloonTip(5000, tweak.Name, message, Forms.ToolTipIcon.Info);
         _tweaks.StartEnabledTweaks();
+    }
+
+    void ShowWeather(WeatherReading reading)
+    {
+        // NotifyIcon refuses tooltips over 127 characters.
+        _icon.Text = reading.Tooltip.Length <= 127 ? reading.Tooltip : reading.Tooltip[..127];
+
+        var size = Forms.SystemInformation.SmallIconSize.Width;
+        var background = WeatherIcon.Background(reading.Tint);
+        if (_drawn == (reading.Text, background.ToArgb(), size))
+            return;
+        var icon = WeatherIcon.Create(reading.Text, background, size);
+        _icon.Icon = icon;
+        _drawnIcon?.Dispose();
+        _drawnIcon = icon;
+        _drawn = (reading.Text, background.ToArgb(), size);
+    }
+
+    static void OpenWeatherPage()
+    {
+        // The browser must not inherit this app's administrator rights.
+        if (!UnelevatedLauncher.Start(WeatherPage))
+            AppLog.Write("The weather page could not be opened: Explorer was not available.");
     }
 
     void ShowMenu()
@@ -70,6 +98,7 @@ public sealed class TrayIcon : IDisposable
         }
 
         menu.Items.Add(new Separator());
+        menu.Items.Add(CommandItem("Weather consensus", "", OpenWeatherPage));
         menu.Items.Add(CommandItem("Settings", "", ShowSettings));
         menu.Items.Add(CommandItem("Exit", "", () => Application.Current.Shutdown()));
 
@@ -113,8 +142,10 @@ public sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        _weather.Dispose();
         _tweaks.StopAll();
         _icon.Visible = false;
         _icon.Dispose();
+        _drawnIcon?.Dispose();
     }
 }

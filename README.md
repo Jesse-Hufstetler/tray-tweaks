@@ -10,7 +10,13 @@ Needs the .NET 10 SDK. The app always runs as administrator (its manifest requir
 dotnet run --project src\TrayTweaks
 ```
 
-Click the tray icon to open Settings. Right-click it to run or toggle tweaks, open Settings or exit.
+Click the tray icon to open Settings. Right-click it to run or toggle tweaks, open the weather page or Settings, or exit.
+
+## Weather in the tray
+
+The tray icon is the current "feels like" temperature in °F, black on white. The background shades from white to yellow as the weather gets worse: with wind from 10 mph (none) to 25 mph (full), or with rain chance, full pessimism applied, from 23% to 64%, whichever is worse. Those ends follow the page's gradients; they are the `Tint` constants in `WeatherMonitor.cs`. Hover for the wind, rain chance, place and time of the forecast; `--` means there is no forecast yet. The tray menu's **Weather consensus** opens [the page](https://jesse-hufstetler.github.io/weather.html) in the default browser.
+
+The number is the page's consensus ported to `srcTrayTweaksWeatherWeatherConsensus.cs` (NWS, MET Norway and the Open-Meteo models; no OpenWeatherMap), so a change to the page's method needs the same change there. Forecasts are fetched every 15 minutes. The location comes from the IP address (ipwho.is); if that is wrong, set `"WeatherLocation"` in `settings.json` to `"lat, lon"` or a US zip code and restart the app.
 
 ## Tweaks
 
@@ -50,4 +56,4 @@ Needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftw
 
 This publishes a self-contained build and writes `installer\output\TrayTweaks-Setup-<version>.exe`. It installs per user (no admin prompt) to `%LocalAppData%\Programs\TrayTweaks`. Start at sign-in is not an installer option; tick it in Settings after installing.
 
-`app.ico` is the favicon from jesse-hufstetler.github.io.
+`app.ico`, the exe's icon, is the favicon from jesse-hufstetler.github.io.

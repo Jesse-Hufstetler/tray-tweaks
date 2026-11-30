@@ -18,6 +18,12 @@ public sealed class AppSettings
     /// </summary>
     public HashSet<string>? EnabledTweaks { get; set; }
 
+    /// <summary>
+    /// Where the tray weather is for: "lat, lon" or a US zip code. Unset locates by IP address.
+    /// There is no UI for it; edit settings.json.
+    /// </summary>
+    public string? WeatherLocation { get; set; }
+
     public bool IsEnabled(ToggleTweak tweak) => Tweaks.TryGetValue(tweak.Id, out var on) ? on : tweak.OnByDefault;
 
     static readonly string FilePath = Path.Combine(
