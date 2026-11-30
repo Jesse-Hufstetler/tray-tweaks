@@ -11,7 +11,9 @@ public partial class SettingsWindow : Window
     public SettingsWindow(TweakManager tweaks)
     {
         InitializeComponent();
-        WindowBackdrop.UseGlass(this);
+        WindowBackdrop.UseGlass(this, Root);
+        WindowResize.Attach(this, Root);
+        WindowMemory.Attach(this);
 
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled;
         StartWithWindows.Click += (_, _) =>

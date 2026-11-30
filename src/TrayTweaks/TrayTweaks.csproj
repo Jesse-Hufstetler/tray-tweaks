@@ -2,7 +2,12 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- A Windows SDK version, for Windows.UI.Composition (BlurBackdrop.cs). -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- The folder keeps its old name: the start-at-sign-in task points at the exe in it. -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\net10.0-windows\</OutputPath>
     <UseWPF>true</UseWPF>
     <!-- WinForms is referenced only for NotifyIcon (WPF has no tray icon of its own). -->
     <UseWindowsForms>true</UseWindowsForms>
