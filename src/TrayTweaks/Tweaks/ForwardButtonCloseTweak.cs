@@ -50,10 +50,6 @@ public sealed class ForwardButtonCloseTweak : ToggleTweak
 
         ["vbsedit"] = CloseAction.VbsEditCloseFile,
         ["qbposshell"] = CloseAction.QuickBooksPosClose,
-
-        // Remote-control tools: the button belongs to the other computer.
-        ["TeamViewer"] = CloseAction.PassThrough,
-        ["synergys"] = CloseAction.PassThrough,
     };
 
     MouseHook? _hook;
@@ -73,7 +69,7 @@ public sealed class ForwardButtonCloseTweak : ToggleTweak
 
     /// <summary>What Forward does in the app with this exe name (no ".exe"); null means the app could not be identified.</summary>
     public static CloseAction ActionFor(string? processName) =>
-        string.IsNullOrEmpty(processName) ? CloseAction.PassThrough
+        string.IsNullOrEmpty(processName) || RemoteControlApps.Contains(processName) ? CloseAction.PassThrough
         : Apps.TryGetValue(processName, out var action) ? action
         : CloseAction.CloseWindow;
 

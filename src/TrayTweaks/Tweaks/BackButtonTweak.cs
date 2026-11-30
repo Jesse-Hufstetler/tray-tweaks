@@ -45,7 +45,7 @@ public sealed class BackButtonTweak(ActionTweak combineExplorerWindows) : Toggle
     /// <summary>What Back does, given the focused window's exe name (no ".exe", null if unknown) and title.</summary>
     public static BackAction ActionFor(string? processName, string windowTitle)
     {
-        if (string.IsNullOrEmpty(processName))
+        if (string.IsNullOrEmpty(processName) || RemoteControlApps.Contains(processName))
             return BackAction.PassThrough;
         if (processName.Equals("excel", StringComparison.OrdinalIgnoreCase))
             return BackAction.ExcelAutofit;
