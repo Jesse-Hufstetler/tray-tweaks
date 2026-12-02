@@ -40,13 +40,21 @@ public static class WindowMemory
 
         // Noted as it changes, because a minimized window no longer knows where it was.
         Placement? last = null;
+        // The size the window opened at by fitting its content; any other size was chosen by someone.
+        (int Width, int Height)? fitted = null;
+        window.ContentRendered += (_, _) =>
+        {
+            if (GetWindowRect(new WindowInteropHelper(window).Handle, out var opened))
+                fitted = (opened.Right - opened.Left, opened.Bottom - opened.Top);
+        };
         void Note()
         {
             var handle = new WindowInteropHelper(window).Handle;
             if (window.WindowState != WindowState.Normal || handle == IntPtr.Zero || !GetWindowRect(handle, out var rect) || rect.Left <= -32000)
                 return;
-            last = new(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top,
-                window.SizeToContent == SizeToContent.Manual);
+            var size = (Width: rect.Right - rect.Left, Height: rect.Bottom - rect.Top);
+            var chosen = target?.Sized == true || (fitted is not null && size != fitted);
+            last = new(rect.Left, rect.Top, size.Width, size.Height, chosen);
         }
         window.LocationChanged += (_, _) => Note();
         window.SizeChanged += (_, _) => Note();

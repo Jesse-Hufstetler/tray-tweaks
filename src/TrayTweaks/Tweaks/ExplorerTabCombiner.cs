@@ -7,7 +7,8 @@ namespace TrayTweaks.Tweaks;
 /// <summary>
 /// Merges File Explorer windows that sit on exactly the same screen rectangle into one window with tabs.
 /// Explorer has no API for moving a tab, so each tab is reopened in the surviving window at the same
-/// folder (back history and selection are not carried over) and the emptied window is closed.
+/// folder, with the same items selected (back history is not carried over), and the emptied window
+/// is closed.
 /// The window at the back of a stack survives and the others are added to it from back to front, so
 /// tabs run left to right in back-to-front order: the frontmost window's tabs end up rightmost.
 /// </summary>
@@ -16,6 +17,12 @@ static class ExplorerTabCombiner
     public sealed record Result(bool TabsSupported, int WindowsClosed, int TabsMoved, int WindowsSkipped);
 
     public sealed record Tab(object Browser, IntPtr Window, IntPtr TabWindow, string? Path);
+
+    /// <summary>The items selected in a tab, and the one that has the focus, as full paths.</summary>
+    public sealed record Selection(IReadOnlyList<string> Items, string? Focused);
+
+    // Each item costs several calls into Explorer, so a huge selection is only partly carried over.
+    const int MaxSelectedItems = 500;
 
     const int FirstBuildWithTabs = 22621;
     const uint WM_CLOSE = 0x0010;
@@ -47,16 +54,16 @@ static class ExplorerTabCombiner
             var target = backToFront[0].Key;
             foreach (var source in backToFront.Skip(1))
             {
-                var paths = source.Select(tab => tab.Path).ToList();
+                var tabs = source.Select(tab => (tab.Path, Selected: SelectionOf(tab.Browser))).ToList();
                 // Only close a window once every one of its tabs is confirmed open in the target.
-                if (paths.All(path => path is not null) && paths.All(path => OpenTab(target, path!)))
+                if (tabs.All(tab => tab.Path is not null) && tabs.All(tab => OpenTab(target, tab.Path!, tab.Selected)))
                 {
                     // Slip the target in right behind the window it just absorbed, so the combined
                     // window ends up where the front of the stack was instead of staying at the back.
                     SetWindowPos(target, source.Key, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
                     CloseWindow(source.Key);
                     closed++;
-                    moved += paths.Count;
+                    moved += tabs.Count;
                 }
                 else
                 {
@@ -92,8 +99,11 @@ static class ExplorerTabCombiner
         return tabs;
     }
 
-    /// <summary>Opens a new tab at <paramref name="path"/> and returns true only once that is confirmed.</summary>
-    internal static bool OpenTab(IntPtr window, string path)
+    /// <summary>
+    /// Opens a new tab at <paramref name="path"/> and returns true only once that is confirmed.
+    /// Restoring <paramref name="selection"/> in it is best effort and does not affect the result.
+    /// </summary>
+    internal static bool OpenTab(IntPtr window, string path, Selection? selection = null)
     {
         var tabsBefore = ListTabs().Where(tab => tab.Window == window).ToList();
         var existing = TabWindowsOf(window);
@@ -124,7 +134,71 @@ static class ExplorerTabCombiner
 
         // A misrouted navigation would have changed one of the tabs that were already there.
         var tabsNow = ListTabs();
-        return tabsBefore.All(before => tabsNow.Any(now => now.TabWindow == before.TabWindow && SamePath(now.Path, before.Path)));
+        if (!tabsBefore.All(before => tabsNow.Any(now => now.TabWindow == before.TabWindow && SamePath(now.Path, before.Path))))
+            return false;
+
+        if (selection is { Items.Count: > 0 } && tabsNow.FirstOrDefault(tab => tab.TabWindow == created) is { } opened)
+            Select(opened.Browser, selection);
+        return true;
+    }
+
+    internal static Selection SelectionOf(object browser)
+    {
+        var items = new List<string>();
+        string? focused = null;
+        try
+        {
+            dynamic view = ((dynamic)browser).Document;
+            dynamic selected = view.SelectedItems();
+            var count = Math.Min((int)selected.Count, MaxSelectedItems);
+            for (var i = 0; i < count; i++)
+                if (selected.Item(i)?.Path is string path)
+                    items.Add(path);
+            if (items.Count > 0)
+                focused = view.FocusedItem?.Path as string;
+        }
+        catch (Exception ex) when (ex is COMException or RuntimeBinderException or InvalidCastException)
+        {
+            // A view that doesn't expose its selection; the tab is still moved.
+        }
+        return new(items, focused);
+    }
+
+    // A freshly loaded folder may still be filling its list, so try until everything shows as selected.
+    static void Select(object browser, Selection selection)
+    {
+        const int SVSI_SELECT = 0x1, SVSI_DESELECTOTHERS = 0x4, SVSI_ENSUREVISIBLE = 0x8, SVSI_FOCUSED = 0x10;
+
+        // The focused item goes last, so that it ends up focused and scrolled into view.
+        var focused = selection.Items.FirstOrDefault(item => SamePath(item, selection.Focused)) ?? selection.Items[0];
+        var ordered = selection.Items.Where(item => item != focused).Append(focused).ToList();
+
+        WaitUntil(() =>
+        {
+            try
+            {
+                dynamic view = ((dynamic)browser).Document;
+                dynamic folder = view.Folder;
+                for (var i = 0; i < ordered.Count; i++)
+                {
+                    var name = System.IO.Path.GetFileName(ordered[i]);
+                    dynamic item = folder.ParseName(name.Length > 0 ? name : ordered[i]);
+                    if (item is null)
+                        continue;
+                    var flags = SVSI_SELECT;
+                    if (i == 0)
+                        flags |= SVSI_DESELECTOTHERS;
+                    if (i == ordered.Count - 1)
+                        flags |= SVSI_FOCUSED | SVSI_ENSUREVISIBLE;
+                    view.SelectItem((object)item, flags);
+                }
+                return (int)view.SelectedItems().Count >= ordered.Count;
+            }
+            catch (Exception ex) when (ex is COMException or RuntimeBinderException or InvalidCastException or ArgumentException or System.IO.IOException)
+            {
+                return false;
+            }
+        });
     }
 
     // On current Windows 11 builds WM_CLOSE closes only the active tab, so repeat until the window is gone.

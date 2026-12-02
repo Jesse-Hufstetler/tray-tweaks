@@ -22,7 +22,11 @@ public static class WindowResize
     public static void Attach(Window window, Panel root)
     {
         var area = SystemParameters.WorkArea;
-        // Until the user picks a size, the window fits its content, but never beyond the screen.
+        window.SourceInitialized += (_, _) => AllowOutsideResize(window);
+        // Once open, the size is fixed: while WPF is fitting the window to its content it undoes a
+        // size set from outside, by FancyZones for one.
+        window.ContentRendered += (_, _) => StopFitting(window);
+        // The window opens fitted to its content, but never beyond the screen.
         window.MaxHeight = Math.Min(AutoHeightLimit, area.Height);
         window.Width = Math.Min(window.Width, area.Width);
         window.MinWidth = Math.Min(window.MinWidth, area.Width);
@@ -72,12 +76,7 @@ public static class WindowResize
         POINT from = default;
         handle.DragStarted += (_, _) =>
         {
-            var width = window.ActualWidth;
-            var height = window.ActualHeight;
-            window.SizeToContent = SizeToContent.Manual;
-            window.Width = width;
-            window.Height = height;
-            window.MaxHeight = double.PositiveInfinity;
+            StopFitting(window);
             GetWindowRect(new WindowInteropHelper(window).Handle, out start);
             GetCursorPos(out from);
         };
@@ -87,6 +86,31 @@ public static class WindowResize
             Resize(window, start, x, y, to.X - from.X, to.Y - from.Y);
         };
         root.Children.Add(handle);
+    }
+
+    static void StopFitting(Window window)
+    {
+        if (window.SizeToContent == SizeToContent.Manual && double.IsPositiveInfinity(window.MaxHeight))
+            return;
+        var width = window.ActualWidth;
+        var height = window.ActualHeight;
+        window.SizeToContent = SizeToContent.Manual;
+        window.Width = width;
+        window.Height = height;
+        window.MaxHeight = double.PositiveInfinity;
+    }
+
+    // FancyZones only moves, and never resizes, a window without the sizing-frame style. Setting the
+    // bit alone adds no frame: WindowChrome keeps the whole window as drawing area and the handles
+    // here still do the dragging. Windows 11 only; not tried on Windows 10, whose frame is invisible
+    // but takes up room.
+    static void AllowOutsideResize(Window window)
+    {
+        if (Environment.OSVersion.Version.Build < 22000)
+            return;
+        var handle = new WindowInteropHelper(window).Handle;
+        SetWindowLong(handle, GWL_STYLE, GetWindowLong(handle, GWL_STYLE) | WS_THICKFRAME);
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 
     // The side being dragged moves by the mouse's travel; the opposite one stays put.
@@ -116,8 +140,18 @@ public static class WindowResize
         return new ControlTemplate(typeof(Thumb)) { VisualTree = area };
     }
     const uint SWP_NOSIZE = 0x0001;
+    const uint SWP_NOMOVE = 0x0002;
     const uint SWP_NOZORDER = 0x0004;
     const uint SWP_NOACTIVATE = 0x0010;
+    const uint SWP_FRAMECHANGED = 0x0020;
+    const int GWL_STYLE = -16;
+    const int WS_THICKFRAME = 0x00040000;
+
+    [DllImport("user32.dll")]
+    static extern int GetWindowLong(IntPtr hwnd, int index);
+
+    [DllImport("user32.dll")]
+    static extern int SetWindowLong(IntPtr hwnd, int index, int value);
 
     [StructLayout(LayoutKind.Sequential)]
     struct RECT
