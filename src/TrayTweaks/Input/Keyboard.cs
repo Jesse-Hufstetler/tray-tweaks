@@ -53,6 +53,17 @@ public static class Keyboard
     }
 
     /// <summary>
+    /// Lets go of Ctrl, Alt and Shift if they are held, so text typed next is not taken as a shortcut
+    /// (for a hot key that is still being pressed when its action starts).
+    /// </summary>
+    public static void ReleaseModifiers()
+    {
+        var inputs = new[] { Control, Alt, Shift }.Where(key => GetAsyncKeyState(key) < 0).Select(key => Key(key, up: true)).ToArray();
+        if (inputs.Length > 0)
+            SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    /// <summary>
     /// Lets go of the Windows keys if they are held, so that what is typed next is not taken as a
     /// Win shortcut. A key that does nothing is pressed first: Windows opens the Start menu when Win
     /// is released with no other key pressed since it went down, and a key swallowed by a hook does

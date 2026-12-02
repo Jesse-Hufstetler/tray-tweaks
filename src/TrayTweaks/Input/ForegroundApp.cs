@@ -7,9 +7,10 @@ namespace TrayTweaks.Input;
 public static class ForegroundApp
 {
     /// <summary>The focused window's exe name without ".exe" (e.g. "chrome"), or null when it can't be read.</summary>
-    public static string? ProcessName()
+    public static string? ProcessName() => ProcessName(GetForegroundWindow());
+
+    public static string? ProcessName(IntPtr window)
     {
-        var window = GetForegroundWindow();
         if (window == IntPtr.Zero)
             return null;
 
@@ -33,9 +34,10 @@ public static class ForegroundApp
     }
 
     /// <summary>The focused window's title, or "" when there is none.</summary>
-    public static string WindowTitle()
+    public static string WindowTitle() => WindowTitle(GetForegroundWindow());
+
+    public static string WindowTitle(IntPtr window)
     {
-        var window = GetForegroundWindow();
         var title = new StringBuilder(512);
         return window != IntPtr.Zero && GetWindowText(window, title, title.Capacity) > 0 ? title.ToString() : "";
     }
@@ -46,7 +48,7 @@ public static class ForegroundApp
     static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
 
     [DllImport("user32.dll")]
-    static extern IntPtr GetForegroundWindow();
+    public static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll")]
     static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
