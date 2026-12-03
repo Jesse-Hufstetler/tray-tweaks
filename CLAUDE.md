@@ -4,6 +4,7 @@ Jesse's personal Windows tray utility (WPF, .NET 10) that hosts small Windows tw
 
 ## Working rules
 
+- A push to `main` that touches `src/` is released and installs itself, elevated, on every computer within about an hour. Push only code that is meant to ship. The installed copy (Program Files) and a source build share one single-instance lock and the `TrayTweaks` task name; to test a source build on an installed machine, exit the installed copy first, and rerun `install.ps1` to point the task back.
 - Personal project, not tied to a Jira ticket: commit subjects have no ticket key. Work on `main`, no branches or PRs.
 - The repo is public. The repo-local `user.email` is Jesse's GitHub noreply address; leave it that way so a work email never lands in a public commit.
 - The app's manifest is `requireAdministrator`, on purpose: Jesse is moving his AutoHotkey scripts into it and those need admin. Start it from an elevated shell (a normal `dotnet run` fails with error 740). Anything the app launches is elevated too.
@@ -91,8 +92,7 @@ Not verified yet:
 
 Not built yet:
 
-- The installer has never been compiled. Inno Setup 6 was not installed, so `installer\build-installer.ps1` and `TrayTweaks.iss` are untested. Uninstalling does not remove the start-at-sign-in task (the uninstaller has no admin rights); untick the box in Settings first, or add a step for it.
-- Auto-update: Jesse wants the app to eventually check GitHub Releases and install a newer version of itself. He said to discuss it before building it.
+- Auto-update (built 2026-12-02; Jesse chose installing automatically over asking first): `Updates/`, the release workflow and `installer/install.ps1`, which replaced the never-compiled Inno Setup installer. Tested locally: release parsing, checksum, the file swap and its rollback, and a self-contained publish. Not checked: the workflow on GitHub, the install script, a real update on an installed copy (including whether the restarted app survives when the old one was started by the sign-in task), and the start-up self-check.
 - No test project in the repo. The combiner harness was throwaway; a kept version would be worth adding.
 
 State of the AutoHotkey hand-over (machine state, not in this repo):

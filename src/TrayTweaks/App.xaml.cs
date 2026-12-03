@@ -1,6 +1,7 @@
 using System.Security.Principal;
 using System.Windows;
 using TrayTweaks.Secrets;
+using TrayTweaks.Updates;
 
 namespace TrayTweaks;
 
@@ -13,6 +14,26 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // The updater runs a downloaded build this way to see that it starts at all.
+        if (e.Args.Contains(Updater.SelfCheckArgument))
+        {
+            Shutdown(0);
+            return;
+        }
+        // For installerinstall.ps1.
+        if (e.Args.Contains("--register-startup"))
+        {
+            StartupRegistration.SetEnabled(true);
+            Shutdown(0);
+            return;
+        }
+        var updated = false;
+        if (e.Args is [Updater.UpdatedArgument, var previous] && int.TryParse(previous, out var processId))
+        {
+            updated = true;
+            Updater.WaitForExit(processId);
+        }
+
         _singleInstance = new Mutex(true, @"Local\TrayTweaks.SingleInstance", out var isFirst);
         if (!isFirst)
         {
@@ -21,6 +42,12 @@ public partial class App : Application
         }
 
         _tray = new TrayIcon();
+        Updater.CleanUp();
+        if (updated)
+        {
+            AppLog.Write($"Updated to {Updater.CurrentVersion}");
+            _tray.Notify($"Updated to version {Updater.CurrentVersion}.");
+        }
 
         // A secret saved by a copy started from another app's sandbox, or under another account,
         // is invisible or unreadable here, and nothing else would say so.

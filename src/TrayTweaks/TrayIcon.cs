@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using TrayTweaks.Input;
+using TrayTweaks.Updates;
 using TrayTweaks.Weather;
 using Forms = System.Windows.Forms;
 
@@ -19,6 +20,8 @@ public sealed class TrayIcon : IDisposable
     readonly WeatherMonitor _weather = new(AppSettings.Load().WeatherLocation);
     System.Drawing.Icon? _drawnIcon;
     (string, int, int) _drawn;
+
+    readonly UpdateMonitor _updates;
 
     const string WeatherPage = "https://jesse-hufstetler.github.io/weather.html";
 
@@ -45,7 +48,18 @@ public sealed class TrayIcon : IDisposable
         _tweaks.ActionFinished += (tweak, message) =>
             _icon.ShowBalloonTip(5000, tweak.Name, message, Forms.ToolTipIcon.Info);
         _tweaks.StartEnabledTweaks();
+
+        // Not while Settings is open: a restart would drop a password being typed there.
+        _updates = new(() => _settings is not null, Notify, () =>
+        {
+            Updater.StartInstalled();
+            Application.Current.Shutdown();
+        });
+        if (Updater.IsInstalled)
+            _updates.Start();
     }
+
+    public void Notify(string message) => _icon.ShowBalloonTip(5000, "TrayTweaks", message, Forms.ToolTipIcon.Info);
 
     void ShowWeather(WeatherReading reading)
     {
@@ -100,6 +114,9 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(new Separator());
         menu.Items.Add(CommandItem("Weather consensus", "", OpenWeatherPage));
         menu.Items.Add(CommandItem("Settings", "", ShowSettings));
+        if (Updater.IsInstalled)
+            menu.Items.Add(CommandItem($"Check for updates ({Updater.CurrentVersion})", "",
+                () => _ = _updates.Check(asked: true)));
         menu.Items.Add(CommandItem("Exit", "", () => Application.Current.Shutdown()));
 
         // A menu opened from the tray only closes on an outside click if it owns the foreground.
@@ -142,6 +159,7 @@ public sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        _updates.Dispose();
         _weather.Dispose();
         _tweaks.StopAll();
         _icon.Visible = false;

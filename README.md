@@ -48,14 +48,20 @@ It then shows up in the tray menu and Settings. Toggle tweaks are on by default,
 - The Settings window's background is blurred glass on Windows 11 22H2 or later. On Windows 10 1809 or later it is a wide blur, tinted and faintly grainy, with an outline and square corners. The blur relies on an undocumented Windows call, so a Windows update could turn it back into a plain background.
 - Start at sign-in: a Task Scheduler task named `TrayTweaks` (at sign-in of the current user, run with highest privileges). A Run-key entry doesn't work here, because Windows skips sign-in programs that need elevation. The task points at the exe that was running when the box was ticked; untick and tick again after moving the app.
 
-## Installer
+## Install and updates
 
-Needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
+On each computer, once, in a PowerShell opened with "Run as administrator":
 
 ```powershell
-.\installer\build-installer.ps1
+irm https://raw.githubusercontent.com/Jesse-Hufstetler/tray-tweaks/main/installer/install.ps1 | iex
 ```
 
-This publishes a self-contained build and writes `installer\output\TrayTweaks-Setup-<version>.exe`. It installs per user (no admin prompt) to `%LocalAppData%\Programs\TrayTweaks`. Start at sign-in is not an installer option; tick it in Settings after installing.
+That installs the latest release into `C:Program FilesTrayTweaks`, starts it and sets it to start at sign-in. No .NET SDK or Git is needed. Settings and saved passwords stay on each computer.
+
+Every push to `main` that changes the app is built by GitHub Actions (`.github/workflows/release.yml`) into release `0.2.<run number>`. The installed copy checks a minute after starting and then hourly, and installs a newer release without asking, then says so in a notification. It waits while the Settings window is open. The tray menu's **Check for updates** does it at once. A download must match the release's checksum and start successfully before it replaces anything. Copies built from source never update themselves.
+
+Because the app runs as administrator, whoever can push to this repository can run code as administrator on every computer that has it installed. Keep two-factor sign-in on for the GitHub account.
+
+To remove it: untick start at sign-in in Settings, exit, and delete the folder.
 
 `app.ico`, the exe's icon, is the favicon from jesse-hufstetler.github.io.

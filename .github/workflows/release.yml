@@ -1,0 +1,33 @@
+# Builds every push to main into a GitHub release, which installed copies pick up by themselves.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish
+        run: dotnet publish src/TrayTweaks/TrayTweaks.csproj -c Release -r win-x64 --self-contained true -p:Version=0.2.${{ github.run_number }} -o publish
+      - name: Zip
+        run: Compress-Archive -Path publish/* -DestinationPath TrayTweaks-win-x64.zip
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v0.2.${{ github.run_number }} TrayTweaks-win-x64.zip --target ${{ github.sha }} --title 0.2.${{ github.run_number }} --notes "Built from ${{ github.sha }}."
