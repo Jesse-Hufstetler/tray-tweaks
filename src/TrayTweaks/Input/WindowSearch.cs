@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace TrayTweaks.Input;
 
@@ -35,7 +36,30 @@ public static class WindowSearch
         return false;
     }
 
+    /// <summary>Waits for a standard Windows dialog other than <paramref name="from"/> to take the focus; zero if none does.</summary>
+    public static IntPtr WaitForDialog(IntPtr from, TimeSpan limit)
+    {
+        var until = DateTime.UtcNow + limit;
+        while (DateTime.UtcNow < until)
+        {
+            var window = ForegroundApp.GetForegroundWindow();
+            if (window != from && ClassName(window) == "#32770")
+                return window;
+            Thread.Sleep(50);
+        }
+        return IntPtr.Zero;
+    }
+
+    public static string ClassName(IntPtr window)
+    {
+        var name = new StringBuilder(256);
+        return GetClassName(window, name, name.Capacity) > 0 ? name.ToString() : "";
+    }
+
     const int SW_RESTORE = 9;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetClassName(IntPtr window, StringBuilder name, int maxCount);
 
     delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
 

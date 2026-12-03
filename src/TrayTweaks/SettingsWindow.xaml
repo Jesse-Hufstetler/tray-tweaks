@@ -114,23 +114,6 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="SectionHeader" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,10,0,6" />
-        </Style>
-        <Style x:Key="Secondary" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource PlateBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Padding" Value="16,12" />
-            <Setter Property="Margin" Value="0,0,0,4" />
-        </Style>
         <!-- Classic-style table: the frame draws the top and left lines, each cell its right and bottom. -->
         <Style x:Key="DenseFrame" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource PlateBrush}" />
@@ -144,6 +127,49 @@
             <Setter Property="Padding" Value="6,2" />
             <Setter Property="SnapsToDevicePixels" Value="True" />
         </Style>
+        <Style x:Key="DenseCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="LayoutTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- A tweak as one tight table row: the box or Run button, icon and name, with what it does below. -->
+        <DataTemplate x:Key="TweakRowTemplate">
+            <Border Style="{StaticResource DenseCell}" Padding="6,2,6,3">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <CheckBox IsChecked="{Binding IsEnabled}"
+                              Visibility="{Binding ToggleVisibility}"
+                              AutomationProperties.Name="{Binding Name}"
+                              Style="{StaticResource DenseCheckBox}"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    <Button Content="Run"
+                            Click="RunAction_Click"
+                            Visibility="{Binding ActionVisibility}"
+                            FontSize="11" Padding="4,0" MinWidth="0" MinHeight="0" Margin="0"
+                            HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="1" Text="{Binding Glyph}"
+                               FontFamily="{StaticResource IconFont}"
+                               Margin="0,2,0,0" VerticalAlignment="Top" />
+                    <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="2" Grid.Row="1" Text="{Binding Description}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid x:Name="Root">
@@ -159,49 +185,35 @@
     <TabControl x:Name="Tabs" Margin="12,8,12,12">
         <TabItem Header="Tweaks">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="12,0,12,12">
-                    <TextBlock Text="General" Style="{StaticResource SectionHeader}" />
-                    <Border Style="{StaticResource Card}">
-                        <CheckBox x:Name="StartWithWindows" Content="Start TrayTweaks when I sign in to Windows" />
+                <StackPanel Margin="4,6,4,4" TextElement.FontSize="12">
+                    <Border Style="{StaticResource DenseFrame}">
+                        <Border Style="{StaticResource DenseCell}" Padding="6,3">
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="StartWithWindows" Style="{StaticResource DenseCheckBox}"
+                                          AutomationProperties.Name="Start TrayTweaks when I sign in to Windows"
+                                          VerticalAlignment="Center" Width="34" />
+                                <TextBlock Text="Start TrayTweaks when I sign in to Windows" Margin="0,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
                     </Border>
 
-                    <TextBlock Text="Tweaks" Style="{StaticResource SectionHeader}" />
-                    <ItemsControl x:Name="TweakList">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource Card}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Glyph}"
-                                                   FontFamily="{StaticResource IconFont}"
-                                                   FontSize="20"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,16,0" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}" />
-                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Secondary}" />
-                                        </StackPanel>
-                                        <CheckBox Grid.Column="2"
-                                                  IsChecked="{Binding IsEnabled}"
-                                                  Visibility="{Binding ToggleVisibility}"
-                                                  MinWidth="0"
-                                                  VerticalAlignment="Center"
-                                                  Margin="16,0,0,0" />
-                                        <Button Grid.Column="2"
-                                                Content="Run"
-                                                Click="RunAction_Click"
-                                                Visibility="{Binding ActionVisibility}"
-                                                VerticalAlignment="Center"
-                                                Margin="16,0,0,0" />
-                                    </Grid>
+                    <Border Style="{StaticResource DenseFrame}" Margin="0,6,0,0">
+                        <ItemsControl x:Name="TweakList" ItemTemplate="{StaticResource TweakRowTemplate}" />
+                    </Border>
+
+                    <!-- Tweaks meant for the work PC, framed in the accent colour. -->
+                    <Border BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" BorderThickness="2" Margin="0,6,0,0">
+                        <Border Style="{StaticResource DenseFrame}">
+                            <StackPanel>
+                                <Border Style="{StaticResource DenseCell}">
+                                    <TextBlock>
+                                        <Run FontWeight="SemiBold" Text="Work" /><Run Text="   off unless you turn them on" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </TextBlock>
                                 </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <ItemsControl x:Name="WorkList" ItemTemplate="{StaticResource TweakRowTemplate}" />
+                            </StackPanel>
+                        </Border>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
@@ -289,6 +301,38 @@
 
                     <TextBlock Style="{StaticResource Note}" Margin="2,6,0,0"
                                Text="Other mice: two side buttons send Back and Forward. On the G604 both are on G6 (Forward on its own, Back with G-Shift)." />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Dumps">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="4,6,4,4" TextElement.FontSize="12">
+                    <TextBlock Style="{StaticResource Note}" Margin="2,0,0,6"
+                               Text="Where Ctrl + Shift + D saves, for each app. An app with no folder is left alone. A folder may use variables such as %USERPROFILE%. Kept on this PC only." />
+                    <Border Style="{StaticResource DenseFrame}">
+                        <ItemsControl x:Name="DumpList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource DenseCell}" Padding="6,2">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding App}" VerticalAlignment="Center" />
+                                            <TextBox Grid.Column="1" Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="{Binding Folder}" AutomationProperties.Name="{Binding App}"
+                                                     MinHeight="0" Padding="4,1" />
+                                            <Button Grid.Column="2" Content="..." ToolTip="Choose a folder" Click="BrowseDump_Click"
+                                                    MinWidth="0" MinHeight="0" Padding="8,1" Margin="4,0,0,0" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </TabItem>

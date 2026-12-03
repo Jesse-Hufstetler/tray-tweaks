@@ -11,6 +11,9 @@ public abstract class Tweak
     public abstract string Name { get; }
     public virtual string Description => "";
 
+    /// <summary>For the work PC: Settings and the tray menu group these together.</summary>
+    public virtual bool IsWork => false;
+
     /// <summary>Icon: a character that exists in both Segoe Fluent Icons and Segoe MDL2 Assets.</summary>
     public virtual string Glyph => "";
 }

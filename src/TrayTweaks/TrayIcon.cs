@@ -95,8 +95,16 @@ public sealed class TrayIcon : IDisposable
             menu.Items.Add(item);
         }
 
-        foreach (var toggle in TweakManager.AllTweaks.OfType<ToggleTweak>())
+        var workStarted = false;
+        foreach (var toggle in TweakManager.AllTweaks.OfType<ToggleTweak>().OrderBy(toggle => toggle.IsWork))
         {
+            if (toggle.IsWork && !workStarted)
+            {
+                workStarted = true;
+                menu.Items.Add(new Separator());
+                menu.Items.Add(new MenuItem { Header = "Work", IsEnabled = false });
+            }
+
             // Not IsCheckable: the Fluent theme gives checkable items their own column,
             // which leaves the icons of the other items indented. The check goes in the icon slot instead.
             var enabled = _tweaks.IsEnabled(toggle);

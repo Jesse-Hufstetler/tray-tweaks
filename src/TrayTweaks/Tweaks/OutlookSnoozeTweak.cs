@@ -17,6 +17,8 @@ public sealed class OutlookSnoozeTweak : ToggleTweak
     bool _claimFailureLogged;
 
     public override string Id => "outlook-snooze";
+    public override bool IsWork => true;
+    public override bool OnByDefault => false;
     public override string Name => "Outlook 3-minute snooze";
     public override string Description => "While Outlook's reminder window is open, Ctrl + Shift + S snoozes it for 3 minutes.";
     public override string Glyph => "";

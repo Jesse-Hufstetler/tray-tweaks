@@ -30,9 +30,11 @@ public partial class SettingsWindow : Window
         };
 
         var rows = TweakManager.AllTweaks.Select(tweak => new TweakRow(tweak, tweaks)).ToList();
-        TweakList.ItemsSource = rows;
+        TweakList.ItemsSource = rows.Where(row => !row.IsWork).ToList();
+        WorkList.ItemsSource = rows.Where(row => row.IsWork).ToList();
         ThumbGrid.ItemsSource = Mouse.G604Map.ThumbGrid;
         OtherButtons.ItemsSource = Mouse.G604Map.OtherButtons;
+        DumpList.ItemsSource = Tweaks.DumpKeyTweak.Apps.Select(app => new DumpRow(app)).ToList();
         SecretList.ItemsSource = SecretStore.Slots.Select(slot => new SecretRow(slot)).ToList();
 
         // Keeps the checkboxes right when a tweak is toggled from the tray menu.
@@ -47,6 +49,16 @@ public partial class SettingsWindow : Window
 
     void RunAction_Click(object sender, RoutedEventArgs e) =>
         ((TweakRow)((FrameworkElement)sender).DataContext).Run();
+
+    void BrowseDump_Click(object sender, RoutedEventArgs e)
+    {
+        var row = (DumpRow)((FrameworkElement)sender).DataContext;
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = $"Dump folder for {row.App}" };
+        if (DumpFolders.Resolve(row.App) is { } current)
+            dialog.InitialDirectory = current;
+        if (dialog.ShowDialog(this) == true)
+            row.Folder = dialog.FolderName;
+    }
 
     // The parts of one editor on the Passwords tab, found from any control inside it.
     sealed record SecretEditor(PasswordBox Dots, TextBox Plain, ToggleButton Show, SecretRow Row)
@@ -164,9 +176,27 @@ public sealed class SecretRow(SecretSlot slot) : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
+public sealed class DumpRow(string app) : INotifyPropertyChanged
+{
+    public string App => app;
+
+    public string Folder
+    {
+        get => DumpFolders.Get(app);
+        set
+        {
+            DumpFolders.Set(app, value);
+            PropertyChanged?.Invoke(this, new(nameof(Folder)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
 public sealed class TweakRow(Tweak tweak, TweakManager tweaks) : INotifyPropertyChanged
 {
     public string Name => tweak.Name;
+    public bool IsWork => tweak.IsWork;
     public string Description => tweak.Description;
     public string Glyph => tweak.Glyph;
     public Visibility ToggleVisibility => tweak is ToggleTweak ? Visibility.Visible : Visibility.Collapsed;

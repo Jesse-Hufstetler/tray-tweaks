@@ -14,6 +14,7 @@ public sealed class TweakManager
         new BackButtonTweak(CombineExplorerWindows),
         new PasswordKeysTweak(),
         new TimestampKeyTweak(),
+        new DumpKeyTweak(),
         new OutlookSnoozeTweak(),
         new KeepOutlookRunningTweak(),
     ];

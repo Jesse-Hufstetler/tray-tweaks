@@ -15,6 +15,7 @@ public static class Keyboard
     public const ushort LeftWin = 0x5B;
     public const ushort RightWin = 0x5C;
     public const ushort F4 = 0x73;
+    public const ushort F12 = 0x7B;
     const ushort Unassigned = 0xE8;
 
     public static ushort Letter(char letter) => char.ToUpperInvariant(letter);
@@ -61,6 +62,19 @@ public static class Keyboard
         var inputs = new[] { Control, Alt, Shift }.Where(key => GetAsyncKeyState(key) < 0).Select(key => Key(key, up: true)).ToArray();
         if (inputs.Length > 0)
             SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    /// <summary>Waits for Ctrl, Alt and Shift to be let go; false if one is still held after <paramref name="limit"/>.</summary>
+    public static bool WaitForModifiersUp(TimeSpan limit)
+    {
+        var until = DateTime.UtcNow + limit;
+        while (new[] { Control, Alt, Shift }.Any(key => GetAsyncKeyState(key) < 0))
+        {
+            if (DateTime.UtcNow > until)
+                return false;
+            Thread.Sleep(20);
+        }
+        return true;
     }
 
     /// <summary>
