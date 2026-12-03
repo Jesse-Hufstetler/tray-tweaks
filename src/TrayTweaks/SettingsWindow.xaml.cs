@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -16,6 +17,12 @@ public partial class SettingsWindow : Window
         WindowMemory.Attach(this);
 
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled;
+        // Where a copy is installed, the sign-in task is its own; a source build must not move or remove it.
+        if (!Updates.Updater.IsInstalled && File.Exists(Path.Combine(Updates.Updater.InstallFolder, "TrayTweaks.exe")))
+        {
+            StartWithWindows.IsEnabled = false;
+            StartWithWindows.ToolTip = "Set by the installed copy.";
+        }
         StartWithWindows.Click += (_, _) =>
         {
             try

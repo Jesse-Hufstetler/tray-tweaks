@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Security.Principal;
 using System.Windows;
 using TrayTweaks.Secrets;
@@ -34,6 +36,10 @@ public partial class App : Application
             Updater.WaitForExit(processId);
         }
 
+        // For dev.ps1: a build from source takes over from the copy that is running.
+        if (e.Args.Contains("--replace"))
+            EndOtherCopies();
+
         _singleInstance = new Mutex(true, @"Local\TrayTweaks.SingleInstance", out var isFirst);
         if (!isFirst)
         {
@@ -54,6 +60,28 @@ public partial class App : Application
         using var identity = WindowsIdentity.GetCurrent();
         var readable = SecretStore.Slots.Select(slot => $"{slot.Id}={(SecretStore.Default.Has(slot.Id) ? SecretStore.Default.Get(slot.Id) is null ? "unreadable" : "ok" : "not set")}");
         AppLog.Write($"Started as {identity.Name}, admin={new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)}, logon type {identity.AuthenticationType}, secrets: {string.Join(", ", readable)}");
+    }
+
+    static void EndOtherCopies()
+    {
+        using var current = Process.GetCurrentProcess();
+        foreach (var other in Process.GetProcessesByName(current.ProcessName))
+        {
+            using (other)
+            {
+                if (other.Id == current.Id || other.SessionId != current.SessionId)
+                    continue;
+                try
+                {
+                    other.Kill();
+                    other.WaitForExit(TimeSpan.FromSeconds(10));
+                }
+                catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+                {
+                    AppLog.Write($"The running copy could not be ended: {ex.Message}");
+                }
+            }
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

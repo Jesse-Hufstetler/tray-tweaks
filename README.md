@@ -60,7 +60,9 @@ On each computer, once, in a PowerShell opened with "Run as administrator":
 irm https://raw.githubusercontent.com/Jesse-Hufstetler/tray-tweaks/main/installer/install.ps1 | iex
 ```
 
-That installs the latest release into `C:Program FilesTrayTweaks`, starts it and sets it to start at sign-in. No .NET SDK or Git is needed. Settings and saved passwords stay on each computer.
+That installs the latest release into `C:\Program Files\TrayTweaks`, starts it and sets it to start at sign-in. No .NET SDK or Git is needed. Settings and saved passwords stay on each computer.
+
+To work on the source on an installed computer, run `.\dev.ps1 -Setup` once from an administrator PowerShell in the repo. After that, from a normal one, `.\dev.ps1` builds the source and runs it in place of the installed copy, and `.\dev.ps1 -Done` goes back. Signing in again also brings back the installed copy. Both copies use the same settings, dump folders and passwords.
 
 Every push to `main` that changes the app is built by GitHub Actions (`.github/workflows/release.yml`) into release `0.2.<run number>`. The installed copy checks a minute after starting and then hourly, and installs a newer release without asking, then says so in a notification. It waits while the Settings window is open. The tray menu's **Check for updates** does it at once. A download must match the release's checksum and start successfully before it replaces anything. Copies built from source never update themselves.
 
