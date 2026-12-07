@@ -41,12 +41,12 @@ public sealed class UpdateMonitor(Func<bool> busy, Action<string> notify, Action
             if (release is null)
             {
                 if (asked)
-                    notify($"Version {Updater.CurrentVersion} is the newest.");
+                    notify($"Version {AppVersion.Text} is the newest.");
                 return;
             }
             if (!asked && (release.Version.Equals(_failed) || busy()))
                 return;
-            AppLog.Write($"Updating from {Updater.CurrentVersion} to {release.Version}");
+            AppLog.Write($"Updating from {AppVersion.Text} to {AppVersion.Show(release.Version)}");
             await Updater.Install(release);
             restart();
         }

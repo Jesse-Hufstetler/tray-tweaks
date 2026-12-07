@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TrayTweaks.Secrets;
+using TrayTweaks.Updates;
 
 namespace TrayTweaks;
 
@@ -16,6 +17,7 @@ public partial class SettingsWindow : Window
         WindowResize.Attach(this, Root);
         WindowMemory.Attach(this);
 
+        VersionText.Text = $"Version {AppVersion.Text} ({AppVersion.Kind})";
         StartWithWindows.IsChecked = StartupRegistration.IsEnabled;
         // Where a copy is installed, the sign-in task is its own; a source build must not move or remove it.
         if (!Updates.Updater.IsInstalled && File.Exists(Path.Combine(Updates.Updater.InstallFolder, "TrayTweaks.exe")))

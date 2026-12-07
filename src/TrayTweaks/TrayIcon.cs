@@ -30,7 +30,7 @@ public sealed class TrayIcon : IDisposable
 
     public TrayIcon()
     {
-        _icon = new Forms.NotifyIcon();
+        _icon = new Forms.NotifyIcon { Text = AppVersion.Line };
         // The icon is the weather; the monitor shows "--" until the first forecast arrives.
         _weather.Updated += ShowWeather;
         _weather.Start();
@@ -61,10 +61,16 @@ public sealed class TrayIcon : IDisposable
 
     public void Notify(string message) => _icon.ShowBalloonTip(5000, "TrayTweaks", message, Forms.ToolTipIcon.Info);
 
+    // The version goes last, and it is the weather that gives way: NotifyIcon refuses tooltips over 127 characters.
+    static string Tooltip(string weather)
+    {
+        var room = 127 - AppVersion.Line.Length - 1;
+        return (weather.Length <= room ? weather : weather[..room]) + "\n" + AppVersion.Line;
+    }
+
     void ShowWeather(WeatherReading reading)
     {
-        // NotifyIcon refuses tooltips over 127 characters.
-        _icon.Text = reading.Tooltip.Length <= 127 ? reading.Tooltip : reading.Tooltip[..127];
+        _icon.Text = Tooltip(reading.Tooltip);
 
         var size = Forms.SystemInformation.SmallIconSize.Width;
         var background = WeatherIcon.Background(reading.Tint);
@@ -123,7 +129,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(CommandItem("Weather consensus", "", OpenWeatherPage));
         menu.Items.Add(CommandItem("Settings", "", ShowSettings));
         if (Updater.IsInstalled)
-            menu.Items.Add(CommandItem($"Check for updates ({Updater.CurrentVersion})", "",
+            menu.Items.Add(CommandItem($"Check for updates ({AppVersion.Text})", "",
                 () => _ = _updates.Check(asked: true)));
         menu.Items.Add(CommandItem("Exit", "", () => Application.Current.Shutdown()));
 

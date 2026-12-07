@@ -87,7 +87,7 @@ public sealed class WeatherMonitor : IDisposable
     {
         var current = DateTimeOffset.Now - _fetched < StaleAfter ? WeatherConsensus.At(_series, DateTimeOffset.Now) : null;
         Updated?.Invoke(current is null
-            ? new("--", 0, "TrayTweaks\nWaiting for the weather")
+            ? new("--", 0, "Waiting for the weather")
             : Describe(current, _place!.Name, _fetched));
     }
 

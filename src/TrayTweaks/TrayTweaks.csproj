@@ -17,7 +17,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- WFO0003 wants DPI set the WinForms way; this is a WPF app, so the manifest is the right place. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
-    <Version>0.1.0</Version>
+    <!-- UTC build time as YYYY.MMDD.HHMM; the release workflow passes its own with -p:Version. See AppVersion.cs. -->
+    <Version>$([System.DateTime]::UtcNow.ToString('yyyy.MMdd.HHmm'))</Version>
   </PropertyGroup>
 
   <ItemGroup>

@@ -51,15 +51,15 @@ public partial class App : Application
         Updater.CleanUp();
         if (updated)
         {
-            AppLog.Write($"Updated to {Updater.CurrentVersion}");
-            _tray.Notify($"Updated to version {Updater.CurrentVersion}.");
+            AppLog.Write($"Updated to {AppVersion.Text}");
+            _tray.Notify($"Updated to version {AppVersion.Text}.");
         }
 
         // A secret saved by a copy started from another app's sandbox, or under another account,
         // is invisible or unreadable here, and nothing else would say so.
         using var identity = WindowsIdentity.GetCurrent();
         var readable = SecretStore.Slots.Select(slot => $"{slot.Id}={(SecretStore.Default.Has(slot.Id) ? SecretStore.Default.Get(slot.Id) is null ? "unreadable" : "ok" : "not set")}");
-        AppLog.Write($"Started as {identity.Name}, admin={new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)}, logon type {identity.AuthenticationType}, secrets: {string.Join(", ", readable)}");
+        AppLog.Write($"{AppVersion.Line}. Started as {identity.Name}, admin={new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)}, logon type {identity.AuthenticationType}, secrets: {string.Join(", ", readable)}");
     }
 
     static void EndOtherCopies()

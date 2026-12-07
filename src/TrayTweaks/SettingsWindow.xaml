@@ -187,6 +187,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="4,6,4,4" TextElement.FontSize="12">
                     <Border Style="{StaticResource DenseFrame}">
+                        <StackPanel>
                         <Border Style="{StaticResource DenseCell}" Padding="6,3">
                             <StackPanel Orientation="Horizontal">
                                 <CheckBox x:Name="StartWithWindows" Style="{StaticResource DenseCheckBox}"
@@ -195,6 +196,11 @@
                                 <TextBlock Text="Start TrayTweaks when I sign in to Windows" Margin="0,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource DenseCell}" Padding="6,3">
+                            <TextBlock x:Name="VersionText" Style="{StaticResource Secondary}"
+                                       ToolTip="UTC date and time of the build, as year.monthday.hourminute. The same text on every computer means they are in sync." />
+                        </Border>
+                        </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource DenseFrame}" Margin="0,6,0,0">
