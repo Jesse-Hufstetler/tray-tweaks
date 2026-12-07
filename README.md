@@ -31,6 +31,10 @@ The number is the page's consensus ported to `srcTrayTweaksWeatherWeatherConsens
 
 The work tweaks are meant for the work PC. They are grouped in a Work box in Settings and under a Work heading in the tray menu, and start off on every computer.
 
+## Games
+
+The Forward and Back buttons, the Password keys and the Timestamp key leave everything alone while a game is in front, so a bump or a stray press can't close it or type into its chat. A game is detected three ways (`srcTrayTweaksInputGameDetector.cs`): Windows reports a full-screen app (exclusive or borderless; this also covers full-screen video in a browser), the exe is in a game library folder (Steam, Epic, GOG, Xbox, Riot, Ubisoft, EA), or its name is on a short list. The built-in list is `javaw` (Minecraft Java) and `Minecraft.Windows`; add more exe names, without `.exe`, as `"GameApps": ["name", ...]` in `settings.json` and restart the app. The Dump key and Outlook snooze only act in particular apps, so they need no such rule.
+
 ## Mouse reference
 
 The Mouse tab in Settings shows what each button on my Logitech G604 sends, on its own and with G-Shift held. It is a snapshot kept in `src\TrayTweaks\Mouse\MouseMap.cs`; remapping the mouse does not update it.

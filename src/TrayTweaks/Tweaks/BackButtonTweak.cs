@@ -57,7 +57,7 @@ public sealed class BackButtonTweak(ActionTweak combineExplorerWindows) : Toggle
 
     bool OnSideButton(SideButton button)
     {
-        if (button != SideButton.Back)
+        if (button != SideButton.Back || GameDetector.IsGameInFront())
             return false;
 
         switch (ActionFor(ForegroundApp.ProcessName(), ForegroundApp.WindowTitle()))

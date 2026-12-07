@@ -24,6 +24,12 @@ public sealed class AppSettings
     /// </summary>
     public string? WeatherLocation { get; set; }
 
+    /// <summary>
+    /// Exe names (no ".exe") to treat as games, besides the built-in list and the launcher folders.
+    /// There is no UI for it; edit settings.json and restart the app.
+    /// </summary>
+    public List<string>? GameApps { get; set; }
+
     public bool IsEnabled(ToggleTweak tweak) => Tweaks.TryGetValue(tweak.Id, out var on) ? on : tweak.OnByDefault;
 
     static readonly string FilePath = Path.Combine(

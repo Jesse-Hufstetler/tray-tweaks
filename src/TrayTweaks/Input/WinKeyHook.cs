@@ -19,15 +19,18 @@ public sealed class WinKeyHook : IDisposable
 
     readonly uint _key;
     readonly Action _pressed;
+    readonly Func<bool>? _ignore;
     readonly HookProc _proc;
     readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     bool _swallowing;
     IntPtr _hook;
 
-    public WinKeyHook(ushort key, Action pressed)
+    /// <param name="ignore">Asked at each press; true leaves the key to the app in front. Runs in the hook, so it must be quick.</param>
+    public WinKeyHook(ushort key, Action pressed, Func<bool>? ignore = null)
     {
         _key = key;
         _pressed = pressed;
+        _ignore = ignore;
         _proc = Callback;
         _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
         if (_hook == IntPtr.Zero)
@@ -62,6 +65,8 @@ public sealed class WinKeyHook : IDisposable
         if (_swallowing)
             return true;
         if (!(Held(Keyboard.LeftWin) || Held(Keyboard.RightWin)) || Held(Keyboard.Control) || Held(Keyboard.Alt) || Held(Keyboard.Shift))
+            return false;
+        if (_ignore?.Invoke() == true)
             return false;
 
         _swallowing = true;

@@ -19,6 +19,8 @@ public sealed class PasswordKeysTweak : ToggleTweak
     ];
 
     readonly List<HotKey> _hotKeys = [];
+    ForegroundWatcher? _watcher;
+    bool _claimFailureLogged;
 
     public override string Id => "password-keys";
     public override string Name => "Password keys";
@@ -27,8 +29,44 @@ public sealed class PasswordKeysTweak : ToggleTweak
 
     public override void Enable()
     {
-        if (_hotKeys.Count > 0)
+        if (_watcher is not null)
             return;
+        // A key still taken after the first try is reported to the user; later tries only log.
+        if (!GameDetector.IsGameInFront())
+            Claim();
+        _watcher = new ForegroundWatcher(Watch);
+    }
+
+    public override void Disable()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        Release();
+    }
+
+    // The keys are given up while a game is in front, so the game gets them (the mouse's G-Shift
+    // buttons send them) and a stray press types nothing into its chat.
+    void Watch()
+    {
+        if (GameDetector.IsGameInFront())
+            Release();
+        else if (_hotKeys.Count == 0)
+        {
+            try
+            {
+                Claim();
+            }
+            catch (Exception ex)
+            {
+                if (!_claimFailureLogged)
+                    AppLog.Write($"Password keys could not be claimed again: {ex.Message}");
+                _claimFailureLogged = true;
+            }
+        }
+    }
+
+    void Claim()
+    {
         try
         {
             foreach (var key in Keys)
@@ -36,12 +74,12 @@ public sealed class PasswordKeysTweak : ToggleTweak
         }
         catch
         {
-            Disable();
+            Release();
             throw;
         }
     }
 
-    public override void Disable()
+    void Release()
     {
         _hotKeys.ForEach(hotKey => hotKey.Dispose());
         _hotKeys.Clear();

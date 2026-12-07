@@ -75,7 +75,7 @@ public sealed class ForwardButtonCloseTweak : ToggleTweak
 
     static bool OnSideButton(SideButton button)
     {
-        if (button != SideButton.Forward)
+        if (button != SideButton.Forward || GameDetector.IsGameInFront())
             return false;
 
         var action = ActionFor(ForegroundApp.ProcessName());

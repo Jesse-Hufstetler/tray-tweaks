@@ -9,7 +9,11 @@ public static class ForegroundApp
     /// <summary>The focused window's exe name without ".exe" (e.g. "chrome"), or null when it can't be read.</summary>
     public static string? ProcessName() => ProcessName(GetForegroundWindow());
 
-    public static string? ProcessName(IntPtr window)
+    public static string? ProcessName(IntPtr window) =>
+        ProcessPath(window) is { } path ? Path.GetFileNameWithoutExtension(path) : null;
+
+    /// <summary>The full path of the exe that owns the window, or null when it can't be read.</summary>
+    public static string? ProcessPath(IntPtr window)
     {
         if (window == IntPtr.Zero)
             return null;
@@ -23,9 +27,7 @@ public static class ForegroundApp
         {
             var path = new StringBuilder(1024);
             var length = path.Capacity;
-            return QueryFullProcessImageName(process, 0, path, ref length)
-                ? Path.GetFileNameWithoutExtension(path.ToString())
-                : null;
+            return QueryFullProcessImageName(process, 0, path, ref length) ? path.ToString() : null;
         }
         finally
         {
