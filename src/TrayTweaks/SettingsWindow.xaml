@@ -197,7 +197,7 @@
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource DenseCell}" Padding="6,3">
-                            <TextBlock x:Name="VersionText" Style="{StaticResource Secondary}"
+                            <TextBlock x:Name="VersionText" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        ToolTip="UTC date and time of the build, as year.monthday.hourminute. The same text on every computer means they are in sync." />
                         </Border>
                         </StackPanel>
