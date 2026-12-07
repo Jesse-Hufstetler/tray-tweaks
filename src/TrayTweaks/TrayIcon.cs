@@ -17,6 +17,7 @@ public sealed class TrayIcon : IDisposable
     readonly TweakManager _tweaks = new();
     readonly Forms.NotifyIcon _icon;
     SettingsWindow? _settings;
+    long _settingsDeactivated;
     readonly WeatherMonitor _weather = new(AppSettings.Load().WeatherLocation);
     System.Drawing.Icon? _drawnIcon;
     (string, int, int) _drawn;
@@ -40,7 +41,7 @@ public sealed class TrayIcon : IDisposable
             if (e.Button == Forms.MouseButtons.Right)
                 ShowMenu();
             else if (e.Button == Forms.MouseButtons.Left)
-                ShowSettings();
+                ToggleSettings();
         };
 
         _tweaks.TweakFailed += (tweak, ex) =>
@@ -158,12 +159,25 @@ public sealed class TrayIcon : IDisposable
         TextAlignment = TextAlignment.Center,
     };
 
+    // Pressing the icon takes the focus from Settings before the click arrives, so a window that
+    // lost it a moment ago is the one the click was meant to put away.
+    void ToggleSettings()
+    {
+        var wasInFront = _settings is { IsVisible: true, WindowState: not WindowState.Minimized }
+            && (_settings.IsActive || Environment.TickCount64 - _settingsDeactivated < 750);
+        if (wasInFront)
+            _settings!.Close();
+        else
+            ShowSettings();
+    }
+
     void ShowSettings()
     {
         if (_settings is null)
         {
             _settings = new SettingsWindow(_tweaks);
             _settings.Closed += (_, _) => _settings = null;
+            _settings.Deactivated += (_, _) => _settingsDeactivated = Environment.TickCount64;
             _settings.Show();
         }
         if (_settings.WindowState == WindowState.Minimized)
