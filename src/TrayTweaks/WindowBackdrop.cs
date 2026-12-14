@@ -35,6 +35,29 @@ public static class WindowBackdrop
         window.Activated += (_, _) => Apply(window);
     }
 
+    /// <summary>
+    /// The plain blur with nothing drawn over it, for the desktop dashboard's white letters: no tint,
+    /// grain or wide blur on Windows 10, and a dark background where there is no glass.
+    /// </summary>
+    public static void UseClearGlass(Window window)
+    {
+        window.Background = GlassWanted ? Brushes.Transparent : new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20));
+        void ApplyClear()
+        {
+            var handle = new WindowInteropHelper(window).Handle;
+            if (!GlassWanted || handle == IntPtr.Zero)
+                return;
+            HwndSource.FromHwnd(handle)!.CompositionTarget.BackgroundColor = Colors.Transparent;
+            if (IsWindows10)
+                SetAccent(handle, ACCENT_ENABLE_BLURBEHIND, 0, 0);
+            else
+                Apply(window);
+        }
+        window.SourceInitialized += (_, _) => ApplyClear();
+        window.ContentRendered += (_, _) => ApplyClear();
+        window.Activated += (_, _) => ApplyClear();
+    }
+
     static int Build => Environment.OSVersion.Version.Build;
 
     static bool IsWindows10 => Build < 22000;

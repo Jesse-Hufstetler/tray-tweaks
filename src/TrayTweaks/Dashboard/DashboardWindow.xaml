@@ -1,0 +1,59 @@
+<Window x:Class="TrayTweaks.Dashboard.DashboardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:TrayTweaks.Dashboard"
+        Title="Desktop dashboard"
+        ShowInTaskbar="False"
+        Width="360"
+        Height="540"
+        MinWidth="180"
+        MinHeight="270"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        Foreground="White"
+        FontFamily="Consolas">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" GlassFrameThickness="0" ResizeBorderThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem x:Name="TopmostItem" Header="Always on top" IsCheckable="True" />
+            <MenuItem x:Name="DarknessMenu" Header="Darkness" />
+            <Separator />
+            <MenuItem x:Name="CloseItem" Header="Close" />
+        </ContextMenu>
+    </Window.ContextMenu>
+    <!-- Its colour is the tint over the glass, clear unless Darkness is turned up. The letters' outlines
+         keep them readable over a bright window. -->
+    <Grid x:Name="Root">
+        <Viewbox Margin="12">
+            <!-- One column, or two in a wide window (ChooseLayout). -->
+            <StackPanel x:Name="Columns">
+                <StackPanel.Resources>
+                    <Style TargetType="local:OutlinedText">
+                        <Setter Property="HorizontalAlignment" Value="Center" />
+                    </Style>
+                </StackPanel.Resources>
+                <StackPanel MinWidth="440" VerticalAlignment="Center">
+                    <local:OutlinedText x:Name="Time" FontSize="80" />
+                    <local:OutlinedText x:Name="Date" FontSize="44" />
+                    <local:OutlinedText x:Name="WeekDay" FontSize="120" />
+                    <StackPanel x:Name="Weather" Orientation="Horizontal" HorizontalAlignment="Center"
+                                Margin="0,-18,0,0" Background="Transparent">
+                        <local:OutlinedText x:Name="Feels" FontSize="108" Text="--°" />
+                        <local:OutlinedText x:Name="Dew" FontSize="108" Fill="#99808080" Text="/--°" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="Small" VerticalAlignment="Center">
+                    <local:OutlinedText x:Name="Zones" FontSize="23" />
+                    <local:OutlinedText x:Name="Extras" FontSize="23" Margin="0,30,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </Viewbox>
+        <Button x:Name="CloseButton" Content="✕" Width="32" Height="26" Opacity="0"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                Background="Transparent" BorderThickness="0" Foreground="White" Focusable="False"
+                WindowChrome.IsHitTestVisibleInChrome="True" />
+    </Grid>
+</Window>

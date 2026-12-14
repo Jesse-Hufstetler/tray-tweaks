@@ -42,6 +42,11 @@ public sealed class WeatherMonitor : IDisposable
 
     public event Action<WeatherReading>? Updated;
 
+    /// <summary>The consensus for now, or null while there is none fresh enough.</summary>
+    public Conditions? Current { get; private set; }
+    public string? PlaceName => _place?.Name;
+    public DateTimeOffset Fetched => _fetched;
+
     public WeatherMonitor(string? location)
     {
         _location = location;
@@ -85,7 +90,7 @@ public sealed class WeatherMonitor : IDisposable
 
     void Publish()
     {
-        var current = DateTimeOffset.Now - _fetched < StaleAfter ? WeatherConsensus.At(_series, DateTimeOffset.Now) : null;
+        var current = Current = DateTimeOffset.Now - _fetched < StaleAfter ? WeatherConsensus.At(_series, DateTimeOffset.Now) : null;
         Updated?.Invoke(current is null
             ? new("--", 0, "Waiting for the weather")
             : Describe(current, _place!.Name, _fetched));

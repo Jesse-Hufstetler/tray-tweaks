@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
+using TrayTweaks.Dashboard;
 using TrayTweaks.Input;
 using TrayTweaks.Updates;
 using TrayTweaks.Weather;
@@ -18,7 +19,9 @@ public sealed class TrayIcon : IDisposable
     readonly Forms.NotifyIcon _icon;
     SettingsWindow? _settings;
     long _settingsDeactivated;
-    readonly WeatherMonitor _weather = new(AppSettings.Load().WeatherLocation);
+    readonly DashboardSettings _dashboardSettings = DashboardSettings.Load();
+    DashboardWindow? _dashboard;
+    readonly WeatherMonitor _weather;
     System.Drawing.Icon? _drawnIcon;
     (string, int, int) _drawn;
 
@@ -33,6 +36,7 @@ public sealed class TrayIcon : IDisposable
     {
         _icon = new Forms.NotifyIcon { Text = AppVersion.Line };
         // The icon is the weather; the monitor shows "--" until the first forecast arrives.
+        _weather = new(AppSettings.Load().WeatherLocation ?? _dashboardSettings.Location);
         _weather.Updated += ShowWeather;
         _weather.Start();
         _icon.Visible = true;
@@ -58,6 +62,10 @@ public sealed class TrayIcon : IDisposable
         });
         if (Updater.IsInstalled)
             _updates.Start();
+
+        // Not activated: opening with the app must not take the focus from what is being typed.
+        if (_dashboardSettings.Open)
+            ShowDashboard(activate: false);
     }
 
     public void Notify(string message) => _icon.ShowBalloonTip(5000, "TrayTweaks", message, Forms.ToolTipIcon.Info);
@@ -127,6 +135,7 @@ public sealed class TrayIcon : IDisposable
         }
 
         menu.Items.Add(new Separator());
+        menu.Items.Add(CommandItem("Desktop dashboard", "\uE7F4", () => ShowDashboard()));
         menu.Items.Add(CommandItem("Weather consensus", "", OpenWeatherPage));
         menu.Items.Add(CommandItem("Settings", "", ShowSettings));
         if (Updater.IsInstalled)
@@ -183,6 +192,36 @@ public sealed class TrayIcon : IDisposable
         if (_settings.WindowState == WindowState.Minimized)
             _settings.WindowState = WindowState.Normal;
         _settings.Activate();
+    }
+
+    void ShowDashboard(bool activate = true)
+    {
+        if (_dashboard is null)
+        {
+            var window = new DashboardWindow(_dashboardSettings, _weather) { ShowActivated = activate };
+            window.Closed += (_, _) =>
+            {
+                _dashboard = null;
+                if (window.ClosedByUser)
+                    SetDashboardOpen(false);
+            };
+            _dashboard = window;
+            window.Show();
+        }
+        SetDashboardOpen(true);
+        if (!activate)
+            return;
+        if (_dashboard.WindowState == WindowState.Minimized)
+            _dashboard.WindowState = WindowState.Normal;
+        _dashboard.Activate();
+    }
+
+    void SetDashboardOpen(bool open)
+    {
+        if (_dashboardSettings.Open == open)
+            return;
+        _dashboardSettings.Open = open;
+        _dashboardSettings.Save();
     }
 
     public void Dispose()

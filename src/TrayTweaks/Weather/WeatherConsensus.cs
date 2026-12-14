@@ -11,7 +11,7 @@ public sealed record Series(string Source, string Metric, IReadOnlyList<Span> Sp
 public readonly record struct Span(double Start, double End, double Value);
 
 /// <summary>The consensus for one moment. Rain is the chance in percent with full pessimism applied.</summary>
-public sealed record Conditions(double FeelsLike, double? Wind, double? Rain, int Sources);
+public sealed record Conditions(double FeelsLike, double? DewPoint, double? Wind, double? Rain, int Sources);
 
 public sealed record Place(double Latitude, double Longitude, string Name);
 
@@ -335,11 +335,13 @@ public static class WeatherConsensus
         var feels = Values("feels", 65, 75);
         if (feels.Count == 0)
             return null;
+        var dew = Values("dew", 40, 60);
         var wind = Values("wind", 0, 10);
         var rain = Values("pop", 0, 15);
 
         // Rain: average the forecasts' own chances, then apply pessimism once, not per source.
         return new(feels.Average(),
+            dew.Count > 0 ? dew.Average() : null,
             wind.Count > 0 ? wind.Average() : null,
             rain.Count > 0 ? Pessimistic(rain.Average()) : null,
             feels.Count);

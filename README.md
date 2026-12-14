@@ -10,13 +10,19 @@ Needs the .NET 10 SDK. The app always runs as administrator (its manifest requir
 dotnet run --project src\TrayTweaks
 ```
 
-Click the tray icon to open Settings. Right-click it to run or toggle tweaks, open the weather page or Settings, or exit.
+Click the tray icon to open Settings. Right-click it to run or toggle tweaks, open the desktop dashboard, the weather page or Settings, or exit.
 
 ## Weather in the tray
 
 The tray icon is the current "feels like" temperature in °F, black on white. The background shades from white to yellow as the weather gets worse: with wind from 10 mph (none) to 25 mph (full), or with rain chance, full pessimism applied, from 23% to 64%, whichever is worse. Those ends follow the page's gradients; they are the `Tint` constants in `WeatherMonitor.cs`. Hover for the wind, rain chance, place and time of the forecast; `--` means there is no forecast yet. The tray menu's **Weather consensus** opens [the page](https://jesse-hufstetler.github.io/weather.html) in the default browser.
 
-The number is the page's consensus ported to `srcTrayTweaksWeatherWeatherConsensus.cs` (NWS, MET Norway and the Open-Meteo models; no OpenWeatherMap), so a change to the page's method needs the same change there. Forecasts are fetched every 15 minutes. The location comes from the IP address (ipwho.is); if that is wrong, set `"WeatherLocation"` in `settings.json` to `"lat, lon"` or a US zip code and restart the app.
+The number is the page's consensus ported to `src\TrayTweaks\Weather\WeatherConsensus.cs` (NWS, MET Norway and the Open-Meteo models; no OpenWeatherMap), so a change to the page's method needs the same change there. Forecasts are fetched every 15 minutes. The location comes from the IP address (ipwho.is); if that is wrong, set `"WeatherLocation"` in `settings.json` to `"lat, lon"` or a US zip code and restart the app.
+
+## Desktop dashboard
+
+The phone dashboard (jesse-hufstetler.github.io/dash3.html) as a glass window with no taskbar button: time, date, feels like / dew point, other time zones. It is off until you pick **Desktop dashboard** in the tray menu. From then on it opens with the app, until you close it with its X (or Alt + F4). Drag anywhere to move it, drag an edge to resize it, right-click for always on top and darkness. It shows the same weather as the tray icon.
+
+It was the separate app DeskDash. On the first run its saved place, size, darkness and location are carried over into `%AppData%\TrayTweaks\dashboard.json`; `settings.json`'s `WeatherLocation`, when set, wins over that location.
 
 ## Tweaks
 
