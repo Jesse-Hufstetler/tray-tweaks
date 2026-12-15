@@ -35,14 +35,20 @@
                         <Setter Property="HorizontalAlignment" Value="Center" />
                     </Style>
                 </StackPanel.Resources>
-                <StackPanel MinWidth="440" VerticalAlignment="Center">
-                    <local:OutlinedText x:Name="Time" FontSize="80" />
-                    <local:OutlinedText x:Name="Date" FontSize="44" />
-                    <local:OutlinedText x:Name="WeekDay" FontSize="120" />
+                <!-- The time and date each fill this column, whatever their length; their font sizes only set
+                     how thick the outline is. ChooseLayout sets its width. -->
+                <StackPanel x:Name="Big" Width="356" VerticalAlignment="Center">
+                    <Viewbox x:Name="TimeBox" Margin="0,-12,0,-6">
+                        <local:OutlinedText x:Name="Time" FontSize="80" />
+                    </Viewbox>
+                    <Viewbox x:Name="DateBox">
+                        <local:OutlinedText x:Name="Date" FontSize="44" />
+                    </Viewbox>
+                    <local:OutlinedText x:Name="WeekDay" FontSize="72" />
                     <StackPanel x:Name="Weather" Orientation="Horizontal" HorizontalAlignment="Center"
-                                Margin="0,-18,0,0" Background="Transparent">
-                        <local:OutlinedText x:Name="Feels" FontSize="108" Text="--°" />
-                        <local:OutlinedText x:Name="Dew" FontSize="108" Fill="#99808080" Text="/--°" />
+                                Margin="0,-10,0,-4" Background="Transparent">
+                        <local:OutlinedText x:Name="Feels" FontSize="54" Text="--°" VerticalAlignment="Bottom" />
+                        <local:OutlinedText x:Name="Dew" FontSize="44" Fill="#99808080" Text="/--°" VerticalAlignment="Bottom" />
                     </StackPanel>
                 </StackPanel>
                 <StackPanel x:Name="Small" VerticalAlignment="Center">

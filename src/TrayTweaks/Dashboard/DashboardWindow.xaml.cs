@@ -27,6 +27,9 @@ public partial class DashboardWindow : Window
         ("Frnc (Cent Eur)", Zone("Europe/Paris")),
     ];
 
+    const double SmallTextWidth = 356;
+    const double WidestColumn = 720;
+
     readonly DashboardSettings _settings;
     readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMilliseconds(200) };
     readonly WeatherMonitor _weather;
@@ -58,6 +61,10 @@ public partial class DashboardWindow : Window
         _clock.Start();
         ShowTime();
 
+        // Feels like and dew point are two elements; the row lights up as one.
+        Weather.MouseEnter += (_, _) => Feels.HighlightAll = Dew.HighlightAll = true;
+        Weather.MouseLeave += (_, _) => Feels.HighlightAll = Dew.HighlightAll = false;
+
         _weather.Updated += OnWeather;
         ShowWeather();
         Closed += (_, _) =>
@@ -79,7 +86,19 @@ public partial class DashboardWindow : Window
     {
         var wide = size.Width > size.Height * 1.3;
         Columns.Orientation = wide ? Orientation.Horizontal : Orientation.Vertical;
-        Small.Margin = wide ? new Thickness(36, 0, 0, 0) : new Thickness(0, 24, 0, 0);
+        Small.Margin = wide ? new Thickness(20, 0, 0, 0) : new Thickness(0, 16, 0, 0);
+
+        // Stacked, the time and date widen until the whole stack has the window's shape, so they are
+        // as large as they can be. Never narrower than the small text.
+        Big.Width = SmallTextWidth;
+        if (wide || size.Width <= 24 || size.Height <= 24)
+            return;
+        Columns.UpdateLayout();
+        var shape = (size.Width - 24) / (size.Height - 24);
+        var grows = (TimeBox.ActualHeight + DateBox.ActualHeight) / SmallTextWidth;
+        var fixedHeight = Columns.ActualHeight - TimeBox.ActualHeight - DateBox.ActualHeight;
+        var fitted = shape * grows < 1 ? shape * fixedHeight / (1 - shape * grows) : WidestColumn;
+        Big.Width = Math.Clamp(fitted, SmallTextWidth, WidestColumn);
     }
 
     void ShowTime()
