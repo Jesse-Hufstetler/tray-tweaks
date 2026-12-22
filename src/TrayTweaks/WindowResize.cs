@@ -69,6 +69,10 @@ public static class WindowResize
         };
         // The top handles are in the caption strip, where a drag would otherwise move the window.
         System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(handle, true);
+        // The root grid has several rows (tabs, then the pinned volume bar); the handles must reach the
+        // window's real bottom edge, not just the end of the first row.
+        if (root is Grid grid && grid.RowDefinitions.Count > 1)
+            Grid.SetRowSpan(handle, grid.RowDefinitions.Count);
 
         // Worked out in screen pixels from where the drag began, and set in one call: moving Left and
         // Width one after the other makes the far edge shake when dragging the left or top side.

@@ -143,6 +143,19 @@ public sealed class TrayIcon : IDisposable
                 () => _ = _updates.Check(asked: true)));
         menu.Items.Add(CommandItem("Exit", "", () => Application.Current.Shutdown()));
 
+        // Volume at the very bottom: scroll the wheel over it to change the volume silently.
+        // The item has no template of its own so the Fluent menu highlight doesn't paint over the slider.
+        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+        menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem
+        {
+            Header = new Audio.VolumeControl { Width = 230 },
+            StaysOpenOnClick = true,
+            Focusable = false,
+            Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = presenter },
+        });
+
         // A menu opened from the tray only closes on an outside click if it owns the foreground.
         menu.Opened += (_, _) =>
         {
