@@ -25,7 +25,7 @@ public sealed class VolumeControl : UserControl
         var iconFont = (FontFamily)Application.Current.FindResource("IconFont");
 
         _mute.FontFamily = iconFont;
-        _mute.FontSize = 14;
+        _mute.FontSize = 16; // the menu icons' size
         _mute.Width = 28;
         _mute.MinWidth = 0;
         _mute.MinHeight = 0;
@@ -62,7 +62,7 @@ public sealed class VolumeControl : UserControl
         _percent.TextAlignment = TextAlignment.Right;
         _percent.VerticalAlignment = VerticalAlignment.Center;
 
-        var grid = new Grid { Margin = new Thickness(4, 2, 4, 2) };
+        var grid = new Grid { Margin = new Thickness(4, 2, 12, 2) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -97,6 +97,21 @@ public sealed class VolumeControl : UserControl
             _poll.Start();
         };
         Unloaded += (_, _) => _poll.Stop();
+    }
+
+    /// <summary>
+    /// Moves the row sideways so the mute glyph's centre lines up with <paramref name="icon"/>'s centre,
+    /// as seen from <paramref name="common"/> (an ancestor of both). Used to sit under a menu's icon column.
+    /// </summary>
+    public void AlignGlyphWith(FrameworkElement icon, Visual common)
+    {
+        if (Content is not Grid grid || !_mute.IsVisible || !icon.IsVisible)
+            return;
+        var iconCentre = icon.TranslatePoint(new Point(icon.ActualWidth / 2, 0), (UIElement)common).X;
+        var muteCentre = _mute.TranslatePoint(new Point(_mute.ActualWidth / 2, 0), (UIElement)common).X;
+        var shift = iconCentre - muteCentre;
+        if (Math.Abs(shift) > 0.5)
+            grid.Margin = new Thickness(Math.Max(0, grid.Margin.Left + shift), grid.Margin.Top, grid.Margin.Right, grid.Margin.Bottom);
     }
 
     /// <summary>Reads the system volume and mute state into the row.</summary>

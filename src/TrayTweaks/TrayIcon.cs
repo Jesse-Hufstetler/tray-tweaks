@@ -101,7 +101,20 @@ public sealed class TrayIcon : IDisposable
 
     void ShowMenu()
     {
-        var menu = new ContextMenu { Placement = PlacementMode.MousePoint };
+        // MousePoint only keeps the menu on the screen, so a tall menu opened from the tray
+        // slid under the taskbar. Place it at the mouse, then pull it inside the work area.
+        var menu = new ContextMenu
+        {
+            Placement = PlacementMode.Custom,
+            CustomPopupPlacementCallback = (popupSize, _, _) =>
+            {
+                var cursor = System.Windows.Forms.Cursor.Position;
+                var area = System.Windows.Forms.Screen.FromPoint(cursor).WorkingArea;
+                var x = Math.Max(area.Left, Math.Min(cursor.X, area.Right - (int)popupSize.Width));
+                var y = Math.Max(area.Top, Math.Min(cursor.Y, area.Bottom - (int)popupSize.Height));
+                return [new CustomPopupPlacement(new Point(x, y), PopupPrimaryAxis.None)];
+            },
+        };
 
         foreach (var action in TweakManager.AllTweaks.OfType<ActionTweak>())
         {
@@ -147,10 +160,18 @@ public sealed class TrayIcon : IDisposable
         // The item has no template of its own so the Fluent menu highlight doesn't paint over the slider.
         var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
         presenter.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+        var exit = (MenuItem)menu.Items[menu.Items.Count - 1]; // Exit, the last item so far
         menu.Items.Add(new Separator());
+        var volume = new Audio.VolumeControl { MinWidth = 230, HorizontalAlignment = HorizontalAlignment.Stretch };
+        // Put the mute glyph in the icon column: line it up with the Exit item's icon once laid out.
+        volume.Loaded += (_, _) =>
+        {
+            if (exit.Icon is FrameworkElement icon)
+                volume.AlignGlyphWith(icon, menu);
+        };
         menu.Items.Add(new MenuItem
         {
-            Header = new Audio.VolumeControl { Width = 230 },
+            Header = volume,
             StaysOpenOnClick = true,
             Focusable = false,
             Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = presenter },
