@@ -18,13 +18,14 @@ public sealed class HotKey : IDisposable
 
     readonly int _id;
 
+    public const uint Alt = 0x0001;
     public const uint Control = 0x0002;
     public const uint Shift = 0x0004;
 
-    public HotKey(ushort key, string keyName, Action pressed, uint modifiers = 0)
+    public HotKey(ushort key, string keyName, Action pressed, uint modifiers = 0, bool repeat = false)
     {
         _id = ++_lastId;
-        if (!RegisterHotKey(IntPtr.Zero, _id, modifiers | MOD_NOREPEAT, key))
+        if (!RegisterHotKey(IntPtr.Zero, _id, repeat ? modifiers : modifiers | MOD_NOREPEAT, key))
             throw new InvalidOperationException($"{keyName} could not be claimed; another program is probably using it.", new Win32Exception());
 
         if (Handlers.Count == 0)

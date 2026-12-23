@@ -58,6 +58,36 @@ public static class WindowBackdrop
         window.Activated += (_, _) => ApplyClear();
     }
 
+    /// <summary>
+    /// Gives a tray menu the same untinted blur as the Settings window. The theme's own menu backdrop
+    /// is Windows' acrylic, which goes flat grey when its window isn't the active one (a tray menu never
+    /// is) and over a full-screen game. The menu paints a see-through version of the theme colour on top.
+    /// </summary>
+    public static void UseMenuGlass(ContextMenu menu)
+    {
+        if (!GlassWanted)
+            return;
+        menu.Opened += (_, _) =>
+        {
+            if (PresentationSource.FromVisual(menu) is not HwndSource source)
+                return;
+            var handle = source.Handle;
+            source.CompositionTarget.BackgroundColor = Colors.Transparent;
+            if (menu.TryFindResource("ApplicationBackgroundColor") is Color colour)
+                menu.Background = new SolidColorBrush(colour) { Opacity = 0.6 };
+            if (!IsWindows10)
+            {
+                var noBackdrop = DWMSBT_NONE;
+                DwmSetWindowAttribute(handle, DWMWA_SYSTEMBACKDROP_TYPE, ref noBackdrop, sizeof(int));
+                var margins = new MARGINS();
+                DwmExtendFrameIntoClientArea(handle, ref margins);
+                var round = DWMWCP_ROUND;
+                DwmSetWindowAttribute(handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
+            }
+            SetAccent(handle, ACCENT_ENABLE_BLURBEHIND, 0, 0);
+        };
+    }
+
     static int Build => Environment.OSVersion.Version.Build;
 
     static bool IsWindows10 => Build < 22000;

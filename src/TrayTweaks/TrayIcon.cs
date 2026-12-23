@@ -177,6 +177,8 @@ public sealed class TrayIcon : IDisposable
             Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = presenter },
         });
 
+        WindowBackdrop.UseMenuGlass(menu);
+
         // A menu opened from the tray only closes on an outside click if it owns the foreground.
         menu.Opened += (_, _) =>
         {
