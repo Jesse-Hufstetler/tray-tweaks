@@ -1,15 +1,14 @@
-using TrayTweaks.Audio;
 using TrayTweaks.Input;
 
 namespace TrayTweaks.Tweaks;
 
 /// <summary>
 /// Volume keys for keyboards without media keys: Ctrl + Alt + Up and Down change the volume (held, they
-/// repeat) and Ctrl + Alt + M mutes. Like the volume slider, they change it silently.
+/// repeat) and Ctrl + Alt + M mutes. They press the media volume keys, so Windows shows its volume
+/// overlay and handles the step size and un-muting as it does for a keyboard that has those keys.
 /// </summary>
 public sealed class VolumeKeysTweak : ToggleTweak
 {
-    const int Step = 2;
     const ushort VkUp = 0x26;
     const ushort VkDown = 0x28;
 
@@ -27,9 +26,9 @@ public sealed class VolumeKeysTweak : ToggleTweak
         const uint modifiers = HotKey.Control | HotKey.Alt;
         try
         {
-            _hotKeys.Add(new HotKey(VkUp, "Ctrl + Alt + Up", () => Change(Step), modifiers, repeat: true));
-            _hotKeys.Add(new HotKey(VkDown, "Ctrl + Alt + Down", () => Change(-Step), modifiers, repeat: true));
-            _hotKeys.Add(new HotKey(Keyboard.Letter('m'), "Ctrl + Alt + M", ToggleMute, modifiers));
+            _hotKeys.Add(new HotKey(VkUp, "Ctrl + Alt + Up", () => Keyboard.Chord(Keyboard.VolumeUp), modifiers, repeat: true));
+            _hotKeys.Add(new HotKey(VkDown, "Ctrl + Alt + Down", () => Keyboard.Chord(Keyboard.VolumeDown), modifiers, repeat: true));
+            _hotKeys.Add(new HotKey(Keyboard.Letter('m'), "Ctrl + Alt + M", () => Keyboard.Chord(Keyboard.VolumeMute), modifiers));
         }
         catch
         {
@@ -43,15 +42,4 @@ public sealed class VolumeKeysTweak : ToggleTweak
         _hotKeys.ForEach(hotKey => hotKey.Dispose());
         _hotKeys.Clear();
     }
-
-    static void Change(int delta)
-    {
-        if (MasterVolume.Change(delta) is null)
-            return;
-        // Turning it up while muted un-mutes, as with the wheel and the Windows flyout.
-        if (delta > 0 && MasterVolume.IsMuted() == true)
-            MasterVolume.SetMuted(false);
-    }
-
-    static void ToggleMute() => MasterVolume.SetMuted(MasterVolume.IsMuted() != true);
 }

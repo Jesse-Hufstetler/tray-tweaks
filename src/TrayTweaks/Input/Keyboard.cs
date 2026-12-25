@@ -16,6 +16,9 @@ public static class Keyboard
     public const ushort RightWin = 0x5C;
     public const ushort F4 = 0x73;
     public const ushort F12 = 0x7B;
+    public const ushort VolumeMute = 0xAD;
+    public const ushort VolumeDown = 0xAE;
+    public const ushort VolumeUp = 0xAF;
     const ushort Unassigned = 0xE8;
 
     public static ushort Letter(char letter) => char.ToUpperInvariant(letter);
