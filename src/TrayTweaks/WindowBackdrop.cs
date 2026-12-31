@@ -33,6 +33,7 @@ public static class WindowBackdrop
         window.SourceInitialized += (_, _) => Apply(window);
         window.ContentRendered += (_, _) => Apply(window);
         window.Activated += (_, _) => Apply(window);
+        KeepGlass(window, () => Apply(window));
     }
 
     /// <summary>
@@ -56,6 +57,36 @@ public static class WindowBackdrop
         window.SourceInitialized += (_, _) => ApplyClear();
         window.ContentRendered += (_, _) => ApplyClear();
         window.Activated += (_, _) => ApplyClear();
+        KeepGlass(window, ApplyClear);
+    }
+
+    // Windows can drop the accent without telling the window (a display or remote-desktop change,
+    // lock and unlock, the transparency setting), leaving it plain white, and a window that is never
+    // activated gets no other chance to restore it. So reapply on those events and now and then.
+    static void KeepGlass(Window window, Action apply)
+    {
+        void Later() => window.Dispatcher.BeginInvoke(() =>
+        {
+            if (window.IsVisible)
+                apply();
+        });
+        void Display(object? s, EventArgs e) => Later();
+        void Preference(object s, UserPreferenceChangedEventArgs e) => Later();
+        void Session(object s, SessionSwitchEventArgs e) => Later();
+
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        timer.Tick += (_, _) => Later();
+        SystemEvents.DisplaySettingsChanged += Display;
+        SystemEvents.UserPreferenceChanged += Preference;
+        SystemEvents.SessionSwitch += Session;
+        window.SourceInitialized += (_, _) => timer.Start();
+        window.Closed += (_, _) =>
+        {
+            timer.Stop();
+            SystemEvents.DisplaySettingsChanged -= Display;
+            SystemEvents.UserPreferenceChanged -= Preference;
+            SystemEvents.SessionSwitch -= Session;
+        };
     }
 
     /// <summary>

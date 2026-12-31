@@ -233,7 +233,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="4,6,4,4" TextElement.FontSize="12">
                     <TextBlock Style="{StaticResource Note}" Margin="2,0,0,6">
-                        <Run FontWeight="SemiBold" Text="Logitech G604" /><Run Text="  profile &quot;Hybrid MF&quot;, read 20 Nov 2026. Remapping the mouse does not update this page." />
+                        <Run FontWeight="SemiBold" Text="Logitech G604" /><Run Text="  profile &quot;Hybrid MF&quot; (probably hybrid mouse plus function keys), read 20 Nov 2026. Remapping the mouse does not update this page." />
                     </TextBlock>
 
                     <TextBlock Style="{StaticResource Note}" Margin="2,0,0,2"

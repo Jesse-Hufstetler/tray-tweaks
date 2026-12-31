@@ -9,7 +9,7 @@ public sealed record MouseButton(int Number, string Label, string Sends, string 
 }
 
 /// <summary>
-/// Jesse's Logitech G604, profile "Hybrid MF", as read from the mouse's onboard memory on 2026-11-20.
+/// Jesse's Logitech G604, profile "Hybrid MF" (probably hybrid mouse plus function keys), as read from the mouse's onboard memory on 2026-11-20.
 /// A snapshot for reference: remapping the mouse does not update it.
 /// </summary>
 public static class G604Map

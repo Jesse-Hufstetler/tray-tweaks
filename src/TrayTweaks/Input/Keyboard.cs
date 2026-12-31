@@ -8,6 +8,7 @@ public static class Keyboard
     public const ushort Tab = 0x09;
     public const ushort Enter = 0x0D;
     public const ushort Shift = 0x10;
+    public const ushort LeftShift = 0xA0;
     public const ushort Control = 0x11;
     public const ushort Alt = 0x12;
     public const ushort Home = 0x24;
@@ -33,6 +34,17 @@ public static class Keyboard
             inputs[inputs.Length - 1 - i] = Key(keys[i], up: true);
         }
         SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    /// <summary>Presses a key and leaves it down until <see cref="Release"/>.</summary>
+    public static void Hold(ushort key) => Send(key, up: false);
+
+    public static void Release(ushort key) => Send(key, up: true);
+
+    static void Send(ushort key, bool up)
+    {
+        INPUT[] inputs = [Key(key, up)];
+        SendInput(1, inputs, Marshal.SizeOf<INPUT>());
     }
 
     /// <summary>Presses and releases the keys one after another, with a short pause so menus keep up.</summary>
