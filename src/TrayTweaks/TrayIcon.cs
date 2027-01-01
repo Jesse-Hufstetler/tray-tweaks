@@ -7,6 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using TrayTweaks.Dashboard;
 using TrayTweaks.Input;
+using TrayTweaks.Sessions;
 using TrayTweaks.Updates;
 using TrayTweaks.Weather;
 using Forms = System.Windows.Forms;
@@ -19,6 +20,7 @@ public sealed class TrayIcon : IDisposable
     readonly Forms.NotifyIcon _icon;
     SettingsWindow? _settings;
     long _settingsDeactivated;
+    ClaudeSessionsWindow? _sessions;
     readonly DashboardSettings _dashboardSettings = DashboardSettings.Load();
     DashboardWindow? _dashboard;
     readonly WeatherMonitor _weather;
@@ -116,11 +118,20 @@ public sealed class TrayIcon : IDisposable
             },
         };
 
+        // First, so it is plain which copy is answering: dev.ps1 swaps one for the other.
+        var kind = Updater.IsInstalled ? "Installed version" : "Dev version";
+        menu.Items.Add(new MenuItem { Header = $"{kind}  {AppVersion.Text}", IsEnabled = false });
+        menu.Items.Add(new Separator());
+
+        // The tweaks are behind one item to keep the menu short; Settings is where they are usually changed.
+        var tweaks = new MenuItem { Header = "Tweaks", Icon = GlyphIcon("\uE90F") };
+        menu.Items.Add(tweaks);
+
         foreach (var action in TweakManager.AllTweaks.OfType<ActionTweak>())
         {
             var item = CommandItem(action.Name, action.Glyph, () => _tweaks.Run(action));
             item.ToolTip = action.Description;
-            menu.Items.Add(item);
+            tweaks.Items.Add(item);
         }
 
         var workStarted = false;
@@ -129,8 +140,8 @@ public sealed class TrayIcon : IDisposable
             if (toggle.IsWork && !workStarted)
             {
                 workStarted = true;
-                menu.Items.Add(new Separator());
-                menu.Items.Add(new MenuItem { Header = "Work", IsEnabled = false });
+                tweaks.Items.Add(new Separator());
+                tweaks.Items.Add(new MenuItem { Header = "Work", IsEnabled = false });
             }
 
             // Not IsCheckable: the Fluent theme gives checkable items their own column,
@@ -144,10 +155,15 @@ public sealed class TrayIcon : IDisposable
             };
             AutomationProperties.SetItemStatus(item, enabled ? "On" : "Off");
             item.Click += (_, _) => _tweaks.SetEnabled(toggle, !enabled);
-            menu.Items.Add(item);
+            tweaks.Items.Add(item);
         }
 
         menu.Items.Add(new Separator());
+        var sessions = CommandItem("Claude sessions", "\uE8BD", ShowClaudeSessions);
+        // Claude's own logo where it can be had; the speech bubble otherwise.
+        if (ClaudeIcon.Load() is { } logo)
+            sessions.Icon = new Image { Source = logo, Width = 16, Height = 16 };
+        menu.Items.Add(sessions);
         menu.Items.Add(CommandItem("Desktop dashboard", "\uE7F4", () => ShowDashboard()));
         menu.Items.Add(CommandItem("Weather consensus", "", OpenWeatherPage));
         menu.Items.Add(CommandItem("Settings", "", ShowSettings));
@@ -228,6 +244,19 @@ public sealed class TrayIcon : IDisposable
         if (_settings.WindowState == WindowState.Minimized)
             _settings.WindowState = WindowState.Normal;
         _settings.Activate();
+    }
+
+    void ShowClaudeSessions()
+    {
+        if (_sessions is null)
+        {
+            _sessions = new ClaudeSessionsWindow();
+            _sessions.Closed += (_, _) => _sessions = null;
+            _sessions.Show();
+        }
+        if (_sessions.WindowState == WindowState.Minimized)
+            _sessions.WindowState = WindowState.Normal;
+        _sessions.Activate();
     }
 
     void ShowDashboard(bool activate = true)

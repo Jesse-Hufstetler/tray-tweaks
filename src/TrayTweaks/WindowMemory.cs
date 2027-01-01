@@ -21,9 +21,11 @@ public static class WindowMemory
     /// <summary>In screen pixels. <see cref="Sized"/> says the user has resized the window.</summary>
     internal sealed record Placement(int Left, int Top, int Width, int Height, bool Sized);
 
-    public static void Attach(Window window)
+    /// <param name="path">Where this window's place is kept; the Settings window's file when left out.</param>
+    public static void Attach(Window window, string? path = null)
     {
-        var saved = Load();
+        var file = path ?? FilePath;
+        var saved = Load(file);
         var target = saved is null ? null : Fit(saved, Forms.Screen.AllScreens.Select(screen => screen.WorkingArea));
         if (target is not null)
         {
@@ -62,7 +64,7 @@ public static class WindowMemory
         {
             Note();
             if (last is not null)
-                Save(last);
+                Save(file, last);
         };
     }
 
@@ -95,11 +97,11 @@ public static class WindowMemory
         };
     }
 
-    static Placement? Load()
+    static Placement? Load(string file)
     {
         try
         {
-            return File.Exists(FilePath) ? JsonSerializer.Deserialize<Placement>(File.ReadAllText(FilePath)) : null;
+            return File.Exists(file) ? JsonSerializer.Deserialize<Placement>(File.ReadAllText(file)) : null;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -108,12 +110,12 @@ public static class WindowMemory
         }
     }
 
-    static void Save(Placement placement)
+    static void Save(string file, Placement placement)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(placement));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, JsonSerializer.Serialize(placement));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

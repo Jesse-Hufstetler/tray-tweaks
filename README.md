@@ -10,7 +10,7 @@ Needs the .NET 10 SDK. The app always runs as administrator (its manifest requir
 dotnet run --project src\TrayTweaks
 ```
 
-Click the tray icon to open Settings. Right-click it to run or toggle tweaks, open the desktop dashboard, the weather page or Settings, or exit.
+Click the tray icon to open Settings. Right-click it to run or toggle tweaks (under **Tweaks**), open the Claude sessions list, the desktop dashboard, the weather page or Settings, or exit. The top line of that menu says whether the installed or the dev version (built from source) is running.
 
 ## Weather in the tray
 
@@ -24,10 +24,16 @@ The phone dashboard (jesse-hufstetler.github.io/dash3.html) as a glass window wi
 
 It was the separate app DeskDash. On the first run its saved place, size, darkness and location are carried over into `%AppData%\TrayTweaks\dashboard.json`; `settings.json`'s `WeatherLocation`, when set, wins over that location.
 
+## Claude sessions
+
+**Claude sessions** in the tray menu lists the Claude desktop app's Code sessions in one flat list, the most recently opened first, with no folders or sections. Archived ones are hidden until you tick **Show archived**, and are then marked, on a faint yellow row. The switch is remembered. Rows fade gradually the longer it has been since you opened them, down to a floor reached at two weeks. Type to search, use the arrows and Enter or click a row, and the session opens in the Claude app; the window stays open until you close it (X or Esc). The list is read again when the window is activated and every two seconds while it is not minimized.
+
+It reads the Claude app's own session files (`Sessions\ClaudeSessions.cs`) and writes nothing to them; archive sessions in the Claude app. The format is internal to that app, so an update to it can break the list. Chats outside the Code tab are not in those files.
+
 ## Tweaks
 
 - **Combine stacked Explorer windows** (action, Windows 11 22H2 or later): merges File Explorer windows that sit on exactly the same spot, for example in the same FancyZones zone, into one window with tabs. Explorer has no API for moving a tab, so each tab is reopened in the surviving window at the same folder, with the same files selected, and the emptied window is closed; a tab's back history is not carried over. The window at the back of the stack survives and the others are added to it from back to front, so the frontmost window's tabs end up rightmost. A window is only closed once all of its tabs are confirmed open in the surviving window. It works silently; a notification appears only if a window had to be left alone.
-- **Forward button closes tabs** (toggle): the mouse's Forward side button sends Ctrl+W in browsers, editors and File Explorer, Ctrl+F4 in SSMS, Visual Studio and WebStorm, and Alt+F4 in every other app. In Parsec, TeamViewer and Synergy the button is left alone (`srcTrayTweaksInputRemoteControlApps.cs`). The per-app table is in `src\TrayTweaks\Tweaks\ForwardButtonCloseTweak.cs`. Works with any mouse that has a Forward button.
+- **Forward button closes tabs** (toggle): the mouse's Forward side button sends Ctrl+W in browsers, editors and File Explorer, Ctrl+F4 in SSMS, Visual Studio and WebStorm, and Alt+F4 in every other app. In TeamViewer, Synergy and a Parsec session the button is left alone; on Parsec's computer list, going by Parsec's log (`Input\ParsecState.cs`), it closes the window (`srcTrayTweaksInputRemoteControlApps.cs`). The per-app table is in `src\TrayTweaks\Tweaks\ForwardButtonCloseTweak.cs`. Works with any mouse that has a Forward button.
 - **Back button combines Explorer windows** (toggle): the mouse's Back side button runs Combine stacked Explorer windows, whatever app is in front. In Excel it instead selects everything, autofits every row and column, and goes to the first cell. In a window with "Connect" in its title it fills in a login: Tab, the text saved on the Passwords tab, then Enter three times (with nothing saved, the button is left alone there). In Parsec, TeamViewer and Synergy the button is always left alone. Works with any mouse that has a Back button.
 - **Password keys** (toggle): keys that type a password saved on the Passwords tab. So far that is F19, which my mouse sends for G-Shift + G8. The key is claimed with Windows' hotkey registration, not a keyboard hook, so the app never sees any other key. The table is in `src\TrayTweaks\Tweaks\PasswordKeysTweak.cs`.
 - **Dump key** (toggle): Ctrl + Shift + D saves what is open in the front app as a new file named after the time, by opening its Save As dialog and typing the path. It works in Azure Data Studio (`.sql`), LINQPad, SSMS (`.sql`), Sublime Text (`.txt`), VS Code, VbsEdit, and Windows Paint or Classic Paint (`.png`). Each app's folder is set on the Dumps tab in Settings; an app with no folder is left alone, and missing folders are created. The key is claimed only while one of those apps is in front. If no Save As dialog appears, nothing is typed into it and a notification says so. The table is in `src\TrayTweaks\Tweaks\DumpKeyTweak.cs`.

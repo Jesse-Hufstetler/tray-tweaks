@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using TrayTweaks.Input;
 using TrayTweaks.Mouse;
 
@@ -75,10 +76,26 @@ public sealed class ForwardButtonCloseTweak : ToggleTweak
 
     static bool OnSideButton(SideButton button)
     {
-        if (button != SideButton.Forward || GameDetector.IsGameInFront())
+        if (button != SideButton.Forward)
             return false;
 
-        var action = ActionFor(ForegroundApp.ProcessName());
+        var window = ForegroundApp.GetForegroundWindow();
+        var name = ForegroundApp.ProcessName(window);
+        // In a Parsec session the button is the other computer's; on the computer list it is nobody's.
+        // Asked before the game check, which there is nothing to protect from on that list.
+        if ("parsecd".Equals(name, StringComparison.OrdinalIgnoreCase))
+        {
+            var idle = ParsecState.OnComputerList();
+            if (idle)
+                // Asked of the window itself: Parsec did not act on a typed Alt+F4.
+                PostMessage(window, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            return idle;
+        }
+
+        if (GameDetector.IsGameInFront())
+            return false;
+
+        var action = ActionFor(name);
         if (action == CloseAction.PassThrough)
             return false;
 
@@ -86,6 +103,11 @@ public sealed class ForwardButtonCloseTweak : ToggleTweak
         Task.Run(() => Send(action));
         return true;
     }
+
+    const uint WM_CLOSE = 0x0010;
+
+    [DllImport("user32.dll")]
+    static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
 
     static void Send(CloseAction action)
     {
